@@ -29,6 +29,7 @@ export { default as TransactionsIcon } from './Transactions.svg';
 export { default as StakingIcon } from './Staking.svg';
 export { default as HPPLogoIcon } from './HPPLogo.svg';
 export { default as HPPTickerIcon } from './HPPTicker.svg';
+export { default as ChipTickerIcon } from './ChipTicker.svg';
 export { default as BooostCircleIcon } from './Booost_circle.svg';
 export { default as InfoIcon } from './Info.svg';
 export { default as LinkIcon } from './Link.svg';

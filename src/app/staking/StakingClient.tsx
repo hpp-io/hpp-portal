@@ -9,13 +9,18 @@ import Header from '@/components/ui/Header';
 import Footer from '@/components/ui/Footer';
 import Button from '@/components/ui/Button';
 import WalletButton from '@/components/ui/WalletButton';
-import { HPPTickerIcon, StakeIcon, UnstakeIcon, ClaimIcon } from '@/assets/icons';
+import { HPPTickerIcon, ChipTickerIcon, StakeIcon, UnstakeIcon, ClaimIcon } from '@/assets/icons';
 import { useAccount, useWalletClient, useChainId } from 'wagmi';
 import { getWalletClient } from '@wagmi/core';
 import { formatUnits, parseUnits } from 'viem';
 import Big from 'big.js';
 import { navItems, legalLinks } from '@/config/navigation';
-import { getStakingRewardContracts } from '@/config/stakingRewards';
+import {
+  getStakingRewardContracts,
+  STAKING_REWARD_TOKENS,
+  STAKING_REWARD_TOKEN_DECIMALS,
+  type StakingRewardToken,
+} from '@/config/stakingRewards';
 import { getHppChainContracts } from '@/config/coreContracts';
 import { standardArbErc20Abi, hppStakingAbi, hppStakingRewardAbi } from './abi';
 import { formatDisplayAmount, PERCENTS, computePercentAmount, formatTokenBalance } from '@/lib/helpers';
@@ -94,6 +99,8 @@ function formatHppClaimWeiDisplay(wei: bigint, decimals: number): string {
   } catch {}
   return formatTokenBalance(val, 2);
 }
+
+const ZERO_CLAIMABLE: Record<StakingRewardToken, bigint> = { HPP: BigInt(0), CHIP: BigInt(0) };
 
 const VALID_TOP_TABS = ['overview', 'staking', 'dashboard'] as const;
 const VALID_STAKING_TABS = ['stake', 'unstake', 'claim'] as const;
@@ -577,7 +584,8 @@ export default function StakingClient() {
 
   // Writes are handled via viem wallet client
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [claimableWei, setClaimableWei] = useState<bigint>(BigInt(0));
+  // Claimable reward per token, in that token's base units (HPP: 18 decimals, CHIP: 6).
+  const [claimableByToken, setClaimableByToken] = useState<Record<StakingRewardToken, bigint>>(ZERO_CLAIMABLE);
   const [isClaimableLoading, setIsClaimableLoading] = useState(false);
   const [claimableInitialized, setClaimableInitialized] = useState(false);
   // Ensure wallet is on HPP network (mainnet or sepolia) for staking writes
@@ -733,20 +741,20 @@ export default function StakingClient() {
 
   const fetchClaimable = useCallback(async () => {
     if (!isConnected || !address) {
-      setClaimableWei(BigInt(0));
+      setClaimableByToken(ZERO_CLAIMABLE);
       setIsClaimableLoading(false);
       setClaimableInitialized(true);
       return;
     }
     if (rewardContracts.length === 0) {
-      setClaimableWei(BigInt(0));
+      setClaimableByToken(ZERO_CLAIMABLE);
       setIsClaimableLoading(false);
       setClaimableInitialized(true);
       return;
     }
     try {
       setIsClaimableLoading(true);
-      // Sum claimable amounts across every season's reward contract.
+      // Sum claimable amounts across every season's reward contract, kept separate per token.
       const amounts = await Promise.all(
         rewardContracts.map(({ address: rewardAddress }) =>
           publicClient
@@ -759,13 +767,13 @@ export default function StakingClient() {
             .catch(() => BigInt(0)),
         ),
       );
-      const total = amounts.reduce((sum: bigint, a) => {
-        const wei = typeof a === 'bigint' && a > BigInt(0) ? a : BigInt(0);
-        return sum + wei;
-      }, BigInt(0));
-      setClaimableWei(total);
+      const totals: Record<StakingRewardToken, bigint> = { ...ZERO_CLAIMABLE };
+      amounts.forEach((a, i) => {
+        if (typeof a === 'bigint' && a > BigInt(0)) totals[rewardContracts[i].token] += a;
+      });
+      setClaimableByToken(totals);
     } catch {
-      setClaimableWei(BigInt(0));
+      setClaimableByToken(ZERO_CLAIMABLE);
     } finally {
       setIsClaimableLoading(false);
       setClaimableInitialized(true);
@@ -1022,13 +1030,15 @@ export default function StakingClient() {
     }
   };
 
-  // Claims sequentially from every season's reward contract that has a claimable balance —
-  // the combined "Rewards Available" amount can span multiple seasons, but each is a separate
-  // on-chain claim(), so the wallet prompts once per season with a balance.
-  const onClaimRewards = async () => {
+  // Claims one token's rewards, sequentially from every season's reward contract for that token
+  // with a claimable balance — the "Rewards Available" amount can span multiple seasons, but each
+  // is a separate on-chain claim(), so the wallet prompts once per season with a balance.
+  const onClaimRewards = async (token: StakingRewardToken) => {
     try {
       if (!address || !isConnected) return;
-      if (rewardContracts.length === 0) {
+      const tokenContracts = rewardContracts.filter((c) => c.token === token);
+      const tokenDecimals = STAKING_REWARD_TOKEN_DECIMALS[token];
+      if (tokenContracts.length === 0) {
         showToast('Error', 'Reward contract is not configured.', 'error');
         return;
       }
@@ -1045,8 +1055,8 @@ export default function StakingClient() {
       setIsSubmitting(true);
       let claimedAny = false;
 
-      for (const { address: rewardAddress, season } of rewardContracts) {
-        const seasonLabel = `Season ${season}`;
+      for (const { address: rewardAddress, season } of tokenContracts) {
+        const seasonLabel = `Season ${season} ${token}`;
 
         let rewardWei = BigInt(0);
         try {
@@ -1083,8 +1093,8 @@ export default function StakingClient() {
               text: 'View on Explorer',
               url: txUrlReward,
             });
-            const claimAmountReward = formatUnits(rewardWei, DECIMALS);
-            const amountDisplayReward = `${formatTokenBalance(claimAmountReward, 3)} HPP`;
+            const claimAmountReward = formatUnits(rewardWei, tokenDecimals);
+            const amountDisplayReward = `${formatTokenBalance(claimAmountReward, 3)} ${token}`;
             dispatch(
               addLocalActivity({
                 id: txHashReward,
@@ -1204,7 +1214,7 @@ export default function StakingClient() {
       dispatch(setStakingFinalAPR(10));
       dispatch(setStakingExpectedReward('≈0 HPP'));
       dispatch(setStakingExpectedRewardLoading(false));
-      setClaimableWei(BigInt(0));
+      setClaimableByToken(ZERO_CLAIMABLE);
       setClaimableInitialized(false);
     }
   }, [isConnected, dispatch]);
@@ -1231,7 +1241,13 @@ export default function StakingClient() {
     () => formatHppClaimWeiDisplay(derivedWithdrawableWei, DECIMALS),
     [derivedWithdrawableWei],
   );
-  const rewardClaimableDisplay = useMemo(() => formatHppClaimWeiDisplay(claimableWei, DECIMALS), [claimableWei]);
+  const rewardClaimableDisplay = useMemo(
+    () => ({
+      HPP: formatHppClaimWeiDisplay(claimableByToken.HPP, STAKING_REWARD_TOKEN_DECIMALS.HPP),
+      CHIP: formatHppClaimWeiDisplay(claimableByToken.CHIP, STAKING_REWARD_TOKEN_DECIMALS.CHIP),
+    }),
+    [claimableByToken],
+  );
 
   // Calculate staking-specific finalAPR and expectedReward based on amount + stakedTotal (debounced)
   useEffect(() => {
@@ -1688,7 +1704,7 @@ export default function StakingClient() {
 
                       {activeTab === 'claim' && (
                         <>
-                          <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[640px]:gap-5">
+                          <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-3 min-[900px]:gap-5">
                             <div className="flex flex-col items-center rounded-[5px] bg-white/10 px-5 py-7.5">
                               <div className="text-center text-white text-base font-normal leading-[1.2] tracking-[0.8px]">
                                 Unstaked Amount
@@ -1743,60 +1759,62 @@ export default function StakingClient() {
                                 </Button>
                               </div>
                             </div>
-                            <div className="flex flex-col items-center rounded-[5px] bg-white/10 px-5 py-7.5">
+                            <div className="flex flex-col items-center rounded-[5px] bg-white/10 px-5 py-7.5 min-[900px]:col-span-2">
                               <div className="text-center text-white text-base font-normal leading-[1.2] tracking-[0.8px]">
                                 Rewards Available
                               </div>
-                              <div className="mt-3 flex min-h-[48px] items-center justify-center gap-2.5">
-                                {isConnected && (isClaimableLoading || !claimableInitialized) ? (
-                                  <DotLottieReact
-                                    src="/lotties/Loading.lottie"
-                                    autoplay
-                                    loop
-                                    style={{ width: 48, height: 48 }}
-                                    renderConfig={{
-                                      autoResize: true,
-                                      devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 2,
-                                      freezeOnOffscreen: true,
-                                    }}
-                                    layout={{ fit: 'contain', align: [0.5, 0.5] }}
-                                  />
-                                ) : (
-                                  <>
-                                    <HPPTickerIcon className="h-8 w-8 shrink-0" />
-                                    <span className="text-[40px] font-semibold leading-[1.2] tracking-[0.8px] text-white">
-                                      {isConnected ? rewardClaimableDisplay : '-'}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                              <div className="mt-6 w-full">
-                                <Button
-                                  variant="black"
-                                  size="lg"
-                                  fullWidth
-                                  disabled={
+                              <div className="mt-3 grid w-full grid-cols-1 gap-6 min-[480px]:grid-cols-2 min-[480px]:gap-0 min-[480px]:divide-x min-[480px]:divide-white/10">
+                                {STAKING_REWARD_TOKENS.map((token) => {
+                                  const TokenIcon = token === 'HPP' ? HPPTickerIcon : ChipTickerIcon;
+                                  const claimDisabled =
                                     !isConnected ||
                                     isSubmitting ||
                                     isClaimableLoading ||
                                     !claimableInitialized ||
-                                    claimableWei <= BigInt(0) ||
-                                    rewardContracts.length === 0
-                                  }
-                                  className={`!rounded-[5px] disabled:!opacity-100 ${
-                                    !isConnected ||
-                                    isSubmitting ||
-                                    isClaimableLoading ||
-                                    !claimableInitialized ||
-                                    claimableWei <= BigInt(0) ||
-                                    rewardContracts.length === 0
-                                      ? '!bg-black/50 !text-white/50'
-                                      : '!text-[#5DF23F]'
-                                  }`}
-                                  onClick={() => void onClaimRewards()}
-                                >
-                                  {isSubmitting ? 'Processing...' : 'Claim Rewards'}
-                                </Button>
+                                    claimableByToken[token] <= BigInt(0);
+                                  return (
+                                    <div key={token} className="flex flex-col items-center min-[480px]:px-5">
+                                      <div className="flex min-h-[48px] items-center justify-center gap-2.5">
+                                        {isConnected && (isClaimableLoading || !claimableInitialized) ? (
+                                          <DotLottieReact
+                                            src="/lotties/Loading.lottie"
+                                            autoplay
+                                            loop
+                                            style={{ width: 48, height: 48 }}
+                                            renderConfig={{
+                                              autoResize: true,
+                                              devicePixelRatio:
+                                                typeof window !== 'undefined' ? window.devicePixelRatio : 2,
+                                              freezeOnOffscreen: true,
+                                            }}
+                                            layout={{ fit: 'contain', align: [0.5, 0.5] }}
+                                          />
+                                        ) : (
+                                          <>
+                                            <TokenIcon className="h-8 w-8 shrink-0" aria-label={token} />
+                                            <span className="text-[40px] font-semibold leading-[1.2] tracking-[0.8px] text-white">
+                                              {isConnected ? rewardClaimableDisplay[token] : '-'}
+                                            </span>
+                                          </>
+                                        )}
+                                      </div>
+                                      <div className="mt-6 w-full">
+                                        <Button
+                                          variant="black"
+                                          size="lg"
+                                          fullWidth
+                                          disabled={claimDisabled}
+                                          className={`!rounded-[5px] disabled:!opacity-100 ${
+                                            claimDisabled ? '!bg-black/50 !text-white/50' : '!text-[#5DF23F]'
+                                          }`}
+                                          onClick={() => void onClaimRewards(token)}
+                                        >
+                                          {isSubmitting ? 'Processing...' : `Claim ${token}`}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           </div>
