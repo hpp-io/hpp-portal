@@ -1302,11 +1302,11 @@ export default function MigrationClient({ token = "AERGO" }: { token?: Migration
                     <div className="flex items-start mb-5">
                       <div className="flex-1">
                         <h2 className="text-xl font-semibold text-white mb-3 tracking-[0em] leading-[1]">
-                          AERGO(Mainnet) → HPP(ETH)
+                          AERGO(Mainnet) → AERGO(ETH)
                         </h2>
                         <p className="text-base font-normal text-white tracking-[0.8px] text-left leading-[1.5]">
-                          If you hold AERGO on the AERGO mainnet, use the official Aergo Bridge to migrate to HPP via
-                          Ethereum.
+                          If you hold AERGO on the AERGO Mainnet, use the official Aergo Bridge to move it to Ethereum as
+                          AERGO(ETH), then migrate it using the card above.
                         </p>
                       </div>
                     </div>
@@ -1338,13 +1338,13 @@ export default function MigrationClient({ token = "AERGO" }: { token?: Migration
                           </div>
                         </div>
 
-                        {/* HPP (ETH) */}
+                        {/* AERGO (ETH) */}
                         <div className="flex flex-col items-center">
                           <div className="w-10 h-10 min-[400px]:w-20 min-[400px]:h-20 min-[810px]:w-25 min-[810px]:h-25 min-[1440px]:w-27.5 min-[1440px]:h-27.5 rounded-lg flex items-center justify-center mb-2.5">
-                            <Image src={HPPEth} alt="HPP (ETH)" />
+                            <Image src={AergoEth} alt="AERGO (ETH)" />
                           </div>
                           <span className="text-sm min-[400px]:text-base leading-[1.2em] tracking-[0.8px] font-normal text-white text-center -ml-1 min-[400px]:-ml-2.5">
-                            HPP
+                            AERGO
                             <br className="block min-[810px]:hidden" />
                             (ETH)
                           </span>
@@ -1373,7 +1373,7 @@ export default function MigrationClient({ token = "AERGO" }: { token?: Migration
           {/* Step 2 Section */}
           <div className="p-4 lg:p-8 max-w-6xl mx-auto">
             <h2 className="text-[30px] font-black text-white leading-[1.5em] mb-8 mt-12.5 min-[1400px]:mt-25">
-              Step 2: Finalize Migration to HPP(Mainnet)
+              Step 2: Finalize Migration to HPP(HPP Mainnet)
             </h2>
             {/* Migration Cards */}
             <div className="space-y-8">
@@ -1383,7 +1383,7 @@ export default function MigrationClient({ token = "AERGO" }: { token?: Migration
                   <div className="flex items-start mb-5">
                     <div className="flex-1">
                       <h2 className="text-xl font-semibold text-white mb-3 tracking-[0em] leading-[1]">
-                        HPP(ETH) → HPP(Mainnet)
+                        HPP(ETH) → HPP(HPP Mainnet)
                       </h2>
                       <p className="text-base font-normal text-white tracking-[0.8px] text-left leading-[1.5]">
                         Once you have HPP tokens on Ethereum, bridge them to the HPP Mainnet for full ecosystem
@@ -1422,12 +1422,12 @@ export default function MigrationClient({ token = "AERGO" }: { token?: Migration
                       {/* HPP Mainnet */}
                       <div className="flex flex-col items-center">
                         <div className="w-10 h-10 min-[400px]:w-20 min-[400px]:h-20 min-[810px]:w-25 min-[810px]:h-25 min-[1440px]:w-27.5 min-[1440px]:h-27.5 rounded-lg flex items-center justify-center mb-2.5">
-                          <Image src={HPPMainnet} alt="HPP Mainnet" />
+                          <Image src={HPPMainnet} alt="HPP (HPP Mainnet)" />
                         </div>
                         <span className="text-sm min-[400px]:text-base leading-[1.2em] tracking-[0.8px] font-normal text-white text-center -ml-1 min-[400px]:-ml-2.5">
                           HPP
                           <br className="block min-[810px]:hidden" />
-                          (Mainnet)
+                          <span className="whitespace-nowrap">(HPP Mainnet)</span>
                         </span>
                       </div>
                     </div>
