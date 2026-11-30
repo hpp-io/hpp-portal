@@ -173,7 +173,7 @@ export default function HomeClient() {
                           HPP Staking{' '}
                           <>
                             <br className="hidden max-[900px]:block" />
-                            <span className="inline whitespace-nowrap text-[#5DF23F]">Season 2</span>{' '}
+                            <span className="inline whitespace-nowrap text-[#5DF23F]">Season 4</span>{' '}
                             <span className="inline whitespace-nowrap text-white">is now open!</span>
                           </>
                         </h3>

@@ -26,7 +26,6 @@ import {
   setAprBonus,
   setAprWhaleCredit,
   setAprHoldCredit,
-  setAprDaoCredit,
   setAprTotal,
   setFinalAPR,
 } from '@/store/slices';
@@ -132,9 +131,7 @@ export default function PreRegistrationClient() {
           if (typeof d.bonusAPR === 'number') dispatch(setAprBonus(d.bonusAPR));
           if (typeof d.whaleBoostCredit === 'number') dispatch(setAprWhaleCredit(d.whaleBoostCredit));
           const holdNum = Number(d.holdEarnCredit);
-          const daoNum = Number(d.daoCredit);
           dispatch(setAprHoldCredit(Number.isFinite(holdNum) && holdNum > 0 ? holdNum : undefined));
-          dispatch(setAprDaoCredit(Number.isFinite(daoNum) && daoNum > 0 ? daoNum : undefined));
           if (typeof d.totalAPR === 'number') dispatch(setAprTotal(d.totalAPR));
           // Always use finalAPR if available, otherwise calculate or use totalAPR
           if (typeof d.finalAPR === 'number') {
@@ -250,7 +247,7 @@ export default function PreRegistrationClient() {
   const [nextGoalAprApi, setNextGoalAprApi] = useState<number>(0);
 
   // APR Journey tabs for Pre-Registration page
-  const [aprTab, setAprTab] = useState<'pre' | 'whale' | 'hold' | 'dao'>('pre');
+  const [aprTab, setAprTab] = useState<'pre' | 'whale' | 'hold'>('pre');
   const aprImageDesktop = useMemo(() => APR_Web1, []);
   const aprImageMobile = useMemo(() => APR_Mobile1, []);
 
@@ -759,8 +756,7 @@ export default function PreRegistrationClient() {
                         { id: 'pre', label: '🔥 Pre-Registration' },
                         { id: 'whale', label: '🐳 Whale Boost' },
                         { id: 'hold', label: '💰 Hold & Earn' },
-                        { id: 'dao', label: '📝 DAO Participation' },
-                      ] as Array<{ id: 'pre' | 'whale' | 'hold' | 'dao'; label: string }>
+                      ] as Array<{ id: 'pre' | 'whale' | 'hold'; label: string }>
                     ).map((t) => {
                       const isActive = aprTab === t.id;
                       return (

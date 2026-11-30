@@ -29,7 +29,7 @@ export default function AprJourneyInfo() {
           </div>
           <p className="text-white text-base leading-[1.5] tracking-[0]">
             <span className="text-[#41CFEF] font-semibold">Blue (Base High)</span> represents users who stake a large
-            amount (Whale Boost). Their APR can rise each season as new boosts unlock (Hold & Earn, DAO Participation).
+            amount (Whale Boost). Their APR keeps rising the longer they stay staked (Hold & Earn).
           </p>
         </div>
 
