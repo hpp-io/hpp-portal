@@ -441,7 +441,7 @@ export const stakingData = {
         id: 8,
         question: "How are the rewards distributed?",
         answer:
-          "Rewards depend on network policy and the amount of total staked tokens, and are not guaranteed or fixed.\n\nHPP rewards accumulate per epoch based on the staking policy. CHIP rewards are distributed in proportion to each wallet's Effective Stake at the end of the Season. Both can be claimed separately on the Claim tab after the Season ends.",
+          "Rewards are paid in HPP and CHIP. The exact amounts depend on network policy and the total amount of staked tokens, and are not guaranteed or fixed.\n\nHPP rewards accumulate per epoch based on the staking policy. CHIP rewards are distributed in proportion to each wallet's Effective Stake at the end of the Season. Both can be claimed separately on the Claim tab after the Season ends.",
       },
       {
         id: 9,
