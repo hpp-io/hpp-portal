@@ -6,7 +6,6 @@ interface WalletState {
   walletBonusApr: number | null;
   walletWhaleCredit: number | null;
   walletHoldCredit: number | null;
-  walletDaoCredit: number | null;
   walletStakedAmountDisplay: string;
   walletFinalApr: number | null; // Expected APR based on current staked amount
   walletFinalAprLoading: boolean; // Loading state for walletFinalApr
@@ -18,7 +17,6 @@ const initialState: WalletState = {
   walletBonusApr: null,
   walletWhaleCredit: null,
   walletHoldCredit: null,
-  walletDaoCredit: null,
   walletStakedAmountDisplay: '',
   walletFinalApr: null,
   walletFinalAprLoading: false,
@@ -43,9 +41,6 @@ const walletSlice = createSlice({
     setWalletHoldCredit: (state, action: PayloadAction<number | null>) => {
       state.walletHoldCredit = action.payload;
     },
-    setWalletDaoCredit: (state, action: PayloadAction<number | null>) => {
-      state.walletDaoCredit = action.payload;
-    },
     setWalletStakedAmountDisplay: (state, action: PayloadAction<string>) => {
       state.walletStakedAmountDisplay = action.payload;
     },
@@ -64,7 +59,6 @@ export const {
   setWalletBonusApr,
   setWalletWhaleCredit,
   setWalletHoldCredit,
-  setWalletDaoCredit,
   setWalletStakedAmountDisplay,
   setWalletFinalApr,
   setWalletFinalAprLoading,

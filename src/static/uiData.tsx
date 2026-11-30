@@ -28,7 +28,7 @@ export const homeData = {
     {
       title: "Pre-Registration",
       description: "Pre-register now to secure up to 20% APR!",
-      openDescription: "Stake your HPP to earn rewards and participate in HPP ecosystem",
+      openDescription: "Stake your HPP to earn HPP and CHIP rewards. Your Hold & Earn period carries over from earlier seasons.",
       href: "/staking/pre-registration",
       openHref: "/staking",
     },
@@ -423,13 +423,13 @@ export const stakingData = {
         id: 5,
         question: "What is the Bonus Credit?",
         answer:
-          "Bonus Credit is a multiplier applied to your APR based on your participation in specific activities such as Whale Boost (stake amount tiers), Hold & Earn missions (staking period), and DAO participation missions (Proposal, Forum Voting, On-Chain Voting).\n\nHigher participation results in higher Bonus Credit, which increases your final APR. Bonus Credit does not replace Base APR — it multiplies it.",
+          "Bonus Credit is a multiplier applied to your APR based on your participation in specific activities such as Whale Boost (stake amount tiers) and Hold & Earn (staking period).\n\nHigher participation results in higher Bonus Credit, which increases your final APR. Bonus Credit does not replace Base APR — it multiplies it.",
       },
       {
         id: 6,
         question: "What is a Season?",
         answer:
-          "A Season is a defined reward cycle in HPP Staking, typically lasting approximately 3 months.\n\nEach Season may introduce event-specific APR boosts, new Bonus Credit opportunities, time-limited missions, and seasonal staking policies or APR adjustments.\n\nWhen a Season ends, its rewards and missions conclude. A new Season may begin with updated policies and bonus structures.",
+          "A Season is a defined reward cycle in HPP Staking, typically lasting around three months. The exact start and end dates of each Season are announced in advance.\n\nEach Season may introduce event-specific APR boosts, new Bonus Credit opportunities, and seasonal staking policies or APR adjustments.\n\nWhen a Season ends, its rewards are finalized and a new Season may begin with updated policies and bonus structures.",
       },
       {
         id: 7,
@@ -441,33 +441,39 @@ export const stakingData = {
         id: 8,
         question: "How are the rewards distributed?",
         answer:
-          "The exact rewards depend on network policy and the amount of total staked tokens. They are not guaranteed or fixed.\n\nRewards are distributed per epoch based on the staking policy. Distribution may be automatic or require manual claiming depending on the final configuration.",
+          "Rewards depend on network policy and the amount of total staked tokens, and are not guaranteed or fixed.\n\nHPP rewards accumulate per epoch based on the staking policy. CHIP rewards are distributed in proportion to each wallet's Effective Stake at the end of the Season. Both can be claimed separately on the Claim tab after the Season ends.",
       },
       {
         id: 9,
+        question: "What is CHIP?",
+        answer:
+          "CHIP is an ERC-20 token on HPP Mainnet that can be used across HPP apps such as HPP Router and Somaro. Starting from Season 3, CHIP is paid as a staking reward alongside HPP. The CHIP amount for Season 4 will be announced later.",
+      },
+      {
+        id: 10,
         question: "Can I unstake anytime? Or is there a lock-up period?",
         answer:
           "Yes — you can unstake anytime you want. There is no penalty for early unstaking, but there is a 7-day cooldown period before the claim becomes available.\n\nRewards are calculated daily but only distributed at the end of each Season. Even if you unstake mid-Season, you will receive the rewards accumulated up to that day — they are simply paid out when the Season ends.",
       },
       {
-        id: 10,
+        id: 11,
         question: "How are daily rewards calculated?",
         answer:
-          "HPP uses a Daily Snapshot model. Every day, the system records your Effective Stake (your principal × Bonus Credits), and rewards are accumulated based on the proportion of your Effective Stake within the total staking pool.\n\nDaily Reward = (Your Effective Stake / Total Effective Stake of the day) × (Annual Reward / 365)\n\n• You earn rewards for every day you are staked\n• Rewards are claimed only at the end of the Season, not immediately\n• Unstaking early does not reduce already accumulated rewards",
+          "HPP uses a Daily Snapshot model. Every day, the system records your Effective Stake (your principal × Bonus Credits), and rewards are accumulated based on the proportion of your Effective Stake within the total staking pool.\n\nDaily Reward = (Your Effective Stake / Total Effective Stake of the day) × (Annual Reward / 365)\n\n• You earn rewards for every day you are staked\n• Rewards are claimed only at the end of the Season, not immediately\n• Unstaking early does not reduce already accumulated rewards\n\nCHIP rewards are not calculated daily; they are based on your Effective Stake at the end of the Season.",
       },
       {
-        id: 11,
+        id: 12,
         question: "Is staking safe?",
         answer:
           "HPP Staking is operated through officially audited smart contracts by [Certik](https://skynet.certik.com/ko/projects/aergo). However, all on-chain operations follow the self-custody principle — users are responsible for their own transactions and security practices.",
       },
       {
-        id: 12,
+        id: 13,
         question: "Will my staking APR change over time?",
         answer: "Yes. APR can change depending on stake participation and policy updates.",
       },
       {
-        id: 13,
+        id: 14,
         question: "Where can I get support?",
         answer:
           "You can receive support through the official HPP Telegram, or Website Support Center. For security reasons, always use official channels to avoid phishing attempts.",
@@ -488,7 +494,7 @@ export const airdropSharedFaq = {
     id: 4,
     question: "After claiming the airdrop rewards, how can I maximize my rewards?",
     answer:
-      "After claiming your $HPP airdrop, you can stake your tokens to earn additional rewards. In general, staking earlier and staking larger amounts increases your potential returns.\n\nCurrently, you can earn up to 39% APR (Season 2) in additional rewards on top of your claimed amount, depending on the staking program and its conditions. With each new staking season, APRs are designed to increase over time, unlocking higher reward potential for continued participation.",
+      "After claiming your $HPP airdrop, you can stake your tokens to earn additional rewards. In general, staking earlier and staking larger amounts increases your potential returns.\n\nCurrently, you can earn up to 39% APR (Season 4) in additional rewards on top of your claimed amount, depending on the staking program and its conditions. With each new staking season, APRs are designed to increase over time, unlocking higher reward potential for continued participation.",
   },
   checkClaimed: {
     id: 5,

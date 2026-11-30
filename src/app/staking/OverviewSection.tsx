@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button';
 import FaqSection from '@/components/ui/Faq';
 import { stakingData } from '@/static/uiData';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
-import { HPPTickerIcon, APR_Web3, APR_Mobile3 } from '@/assets/icons';
+import { HPPTickerIcon, APR_Web4, APR_Mobile4 } from '@/assets/icons';
 import AprJourneyInfo from '@/components/ui/AprJourneyInfo';
 import { ResponsiveContainer, XAxis, YAxis, CartesianGrid, ReferenceDot, AreaChart, Area, Tooltip } from 'recharts';
 import AprCalculator from './AprCalculator';
@@ -50,7 +50,7 @@ export default function OverviewSection() {
 
   // Local state
   const [period, setPeriod] = React.useState<string>('1M');
-  const [aprTab, setAprTab] = React.useState<'pre' | 'whale' | 'hold' | 'dao'>('hold');
+  const [aprTab, setAprTab] = React.useState<'pre' | 'whale' | 'hold'>('hold');
   const [totalPreRegisteredWallets, setTotalPreRegisteredWallets] = React.useState<number>(0);
 
   // Responsive layout state (local — no need for global Redux)
@@ -342,7 +342,7 @@ export default function OverviewSection() {
           </div>
           <div className="p-5 w-full">
             <Image
-              src={APR_Web3}
+              src={APR_Web4}
               alt="APR Journey"
               className="hidden min-[900px]:block w-full h-auto"
               loading="lazy"
@@ -351,7 +351,7 @@ export default function OverviewSection() {
               priority={false}
             />
             <Image
-              src={APR_Mobile3}
+              src={APR_Mobile4}
               alt="APR Journey"
               className="block min-[900px]:hidden w-full h-auto"
               loading="lazy"
@@ -368,8 +368,7 @@ export default function OverviewSection() {
                   { id: 'pre', label: '🔥 Pre-Registration' },
                   { id: 'whale', label: '🐳 Whale Boost' },
                   { id: 'hold', label: '💰 Hold & Earn' },
-                  { id: 'dao', label: '📝 DAO Participation' },
-                ] as Array<{ id: 'pre' | 'whale' | 'hold' | 'dao'; label: string }>
+                ] as Array<{ id: 'pre' | 'whale' | 'hold'; label: string }>
               ).map((t) => {
                 const isActive = aprTab === t.id;
                 return (
@@ -720,13 +719,6 @@ export default function OverviewSection() {
             </div>
           )}
 
-          {aprTab === 'dao' && (
-            <div className="px-5 pb-7.5">
-              <div className="rounded-[5px] bg-[#1c1c1c] px-5 py-7.5">
-                <div className="text-[#9c9c9c] text-base leading-[20px] tracking-[0] font-semibold">Coming Soon</div>
-              </div>
-            </div>
-          )}
         </div>
         {/* APR Calculator */}
         <AprCalculator showPreRegistrationNote={true} />

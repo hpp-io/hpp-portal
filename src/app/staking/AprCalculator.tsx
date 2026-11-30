@@ -16,7 +16,6 @@ const WHALE_TIERS = [
 
 interface AprCalculatorOptions {
   whaleBoost?: boolean; // true = enabled, false = disabled
-  daoParticipation?: boolean;
 }
 
 interface AprCalculatorProps {
@@ -26,13 +25,11 @@ interface AprCalculatorProps {
 
 const DEFAULT_OPTIONS: AprCalculatorOptions = {
   whaleBoost: true,
-  daoParticipation: false,
 };
 
 export default function AprCalculator({ options = {}, showPreRegistrationNote = false }: AprCalculatorProps = {}) {
   const opts = { ...DEFAULT_OPTIONS, ...options };
   const isWhaleBoostEnabled = opts.whaleBoost ?? true;
-  const isDaoParticipationEnabled = opts.daoParticipation ?? false;
   const dispatch = useAppDispatch();
   // Redux state
   const preRegYes = useAppSelector((state) => state.apr.calcPreRegYes);
@@ -44,7 +41,6 @@ export default function AprCalculator({ options = {}, showPreRegistrationNote = 
   const apiWhaleCredit = useAppSelector((state) => state.apr.aprWhaleCredit);
   const apiFinalApr = useAppSelector((state) => state.apr.finalAPR);
   const apiHoldCredit = useAppSelector((state) => state.apr.aprHoldCredit);
-  const apiDaoCredit = useAppSelector((state) => state.apr.aprDaoCredit);
   // Safe number formatting helper
   const formatNumber = (value: number | undefined | null, decimals: number = 0): string => {
     if (value === undefined || value === null || isNaN(value)) {
@@ -57,7 +53,6 @@ export default function AprCalculator({ options = {}, showPreRegistrationNote = 
   const bonusApr = formatNumber(apiBonusApr, 0);
   const whaleCredit = formatNumber((apiWhaleCredit || 1) * 100, 0);
   const holdCredit = formatNumber((apiHoldCredit || 1) * 100, 0);
-  const daoCredit = formatNumber((apiDaoCredit || 1) * 100, 0);
 
   // Wrapper function for Dropdown onChange type compatibility
   const handleWhaleTierChange = React.useCallback(
@@ -121,17 +116,6 @@ export default function AprCalculator({ options = {}, showPreRegistrationNote = 
                     ? '...'
                     : typeof apiHoldCredit === 'number' && apiHoldCredit > 0
                       ? `${formatNumber(apiHoldCredit * 100, 0)}%`
-                      : '-%'}
-                </span>
-              </span>
-              <span className="text-[#bfbfbf] text-base font-normal">×</span>
-              <span className="flex items-center gap-1">
-                📝{' '}
-                <span>
-                  {isAprLoading
-                    ? '...'
-                    : apiDaoCredit && apiDaoCredit > 1
-                      ? `${formatNumber(apiDaoCredit * 100, 0)}%`
                       : '-%'}
                 </span>
               </span>
@@ -242,20 +226,6 @@ export default function AprCalculator({ options = {}, showPreRegistrationNote = 
                   aria-label="Months staked for Hold and Earn"
                 />
               </div>
-            </div>
-
-            {/* DAO Participation */}
-            <div className="relative z-0 flex items-center justify-between w-full gap-3">
-              <span
-                className={`text-base ${
-                  isDaoParticipationEnabled
-                    ? 'text-white leading-[1.5] tracking-[0.8px]'
-                    : 'text-[#2d2d2d] leading-[1] tracking-[0]'
-                }`}
-              >
-                <span className={isDaoParticipationEnabled ? '' : 'opacity-50'}>📝</span> DAO Participation
-              </span>
-              <span className="text-[#2d2d2d] text-base leading-[1] tracking-[0]">Coming Soon</span>
             </div>
           </div>
         </div>

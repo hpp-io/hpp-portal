@@ -14,7 +14,6 @@ import {
   setWalletBonusApr,
   setWalletWhaleCredit,
   setWalletHoldCredit,
-  setWalletDaoCredit,
 } from '@/store/slices';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import Big from 'big.js';
@@ -72,7 +71,6 @@ export default function DashboardSection() {
   const walletBonusApr = useAppSelector((state) => state.wallet.walletBonusApr);
   const walletWhaleCredit = useAppSelector((state) => state.wallet.walletWhaleCredit);
   const walletHoldCredit = useAppSelector((state) => state.wallet.walletHoldCredit);
-  const walletDaoCredit = useAppSelector((state) => state.wallet.walletDaoCredit);
   const walletStakedAmountDisplay = useAppSelector((state) => state.wallet.walletStakedAmountDisplay);
   const walletFinalApr = useAppSelector((state) => state.wallet.walletFinalApr);
   const walletFinalAprLoading = useAppSelector((state) => state.wallet.walletFinalAprLoading);
@@ -171,7 +169,7 @@ export default function DashboardSection() {
           headers: { accept: 'application/json' },
         },
       );
-      const data = resp?.data as { success?: boolean; data?: { finalAPR?: number; totalAPR?: number; baseAPR?: number; bonusAPR?: number; whaleBoostCredit?: number; holdEarnCredit?: number | string; daoCredit?: number | string } } ?? {};
+      const data = resp?.data as { success?: boolean; data?: { finalAPR?: number; totalAPR?: number; baseAPR?: number; bonusAPR?: number; whaleBoostCredit?: number; holdEarnCredit?: number | string } } ?? {};
       const d = data?.data ?? {};
       if (data?.success && d) {
         // Use finalAPR if available, otherwise use totalAPR
@@ -188,9 +186,7 @@ export default function DashboardSection() {
         // Set credit values for Bonus Credit display
         if (typeof d.whaleBoostCredit === 'number') dispatch(setWalletWhaleCredit(d.whaleBoostCredit));
         const holdNum = Number(d.holdEarnCredit);
-        const daoNum = Number(d.daoCredit);
         dispatch(setWalletHoldCredit(Number.isFinite(holdNum) && holdNum > 0 ? holdNum : null));
-        dispatch(setWalletDaoCredit(Number.isFinite(daoNum) && daoNum > 0 ? daoNum : null));
       } else {
         dispatch(setWalletFinalApr(null));
       }
@@ -247,8 +243,8 @@ export default function DashboardSection() {
     }
   }, [isConnected, stakedTotal, walletFinalApr, finalAPR]);
   const avatarRef = React.useRef<any>(null);
-  // TODO: In the future, if API provides per-source credits (e.g., 🐳/💰/📝),
-  // compute and display something like "× Bonus Credit (🐳X% × 💰Y% × 📝Z%)".
+  // TODO: In the future, if API provides per-source credits (e.g., 🐳/💰),
+  // compute and display something like "× Bonus Credit (🐳X% × 💰Y%)".
   const whaleCreditStr = React.useMemo(() => {
     if (typeof walletWhaleCredit === 'number' && Number.isFinite(walletWhaleCredit)) {
       return `🐳${Math.round(walletWhaleCredit * 100)}%`;
@@ -261,12 +257,6 @@ export default function DashboardSection() {
     }
     return '💰-%';
   }, [walletHoldCredit]);
-  const daoCreditStr = React.useMemo(() => {
-    if (typeof walletDaoCredit === 'number' && Number.isFinite(walletDaoCredit)) {
-      return `📝${Math.round(walletDaoCredit * 100)}%`;
-    }
-    return '📝-%';
-  }, [walletDaoCredit]);
   React.useEffect(() => {
     if (avatarRef.current && address) {
       avatarRef.current.address = address;
@@ -334,7 +324,7 @@ export default function DashboardSection() {
                       ×
                     </span>
                     <span className="block sm:inline">
-                      Bonus Credit ({whaleCreditStr} × {holdCreditStr} × {daoCreditStr})
+                      Bonus Credit ({whaleCreditStr} × {holdCreditStr})
                     </span>
                   </>
                 ) : (
@@ -343,7 +333,7 @@ export default function DashboardSection() {
                     <span className="block sm:inline text-[#5DF23F] font-bold text-base leading-[1] my-3 sm:my-0 sm:mx-2">
                       ×
                     </span>
-                    <span className="block sm:inline">Bonus Credit (🐳-% × 💰-% × 📝-%)</span>
+                    <span className="block sm:inline">Bonus Credit (🐳-% × 💰-%)</span>
                   </>
                 )}
               </div>

@@ -40,7 +40,6 @@ import {
   setAprBonus,
   setAprWhaleCredit,
   setAprHoldCredit,
-  setAprDaoCredit,
   setAprTotal,
   setFinalAPR,
   setStakingFinalAPR,
@@ -51,7 +50,6 @@ import {
   setWalletBonusApr,
   setWalletWhaleCredit,
   setWalletHoldCredit,
-  setWalletDaoCredit,
   setWalletStakedAmountDisplay,
   setActivities,
   setActivitiesLoading,
@@ -76,7 +74,6 @@ interface AprApiData {
   bonusAPR?: number;
   whaleBoostCredit?: number;
   holdEarnCredit?: number | string;
-  daoCredit?: number | string;
   totalAPR?: number;
   finalAPR?: number;
   expectedReward?: number | string;
@@ -263,9 +260,7 @@ export default function StakingClient() {
           if (typeof d.bonusAPR === 'number') dispatch(setAprBonus(d.bonusAPR));
           if (typeof d.whaleBoostCredit === 'number') dispatch(setAprWhaleCredit(d.whaleBoostCredit));
           const holdNum = Number(d.holdEarnCredit);
-          const daoNum = Number(d.daoCredit);
           dispatch(setAprHoldCredit(Number.isFinite(holdNum) && holdNum > 0 ? holdNum : undefined));
-          dispatch(setAprDaoCredit(Number.isFinite(daoNum) && daoNum > 0 ? daoNum : undefined));
           if (typeof d.totalAPR === 'number') dispatch(setAprTotal(d.totalAPR));
           // Always use finalAPR if available, otherwise calculate or use totalAPR
           if (typeof d.finalAPR === 'number') {
@@ -345,7 +340,6 @@ export default function StakingClient() {
       dispatch(setWalletBonusApr(null));
       dispatch(setWalletWhaleCredit(null));
       dispatch(setWalletHoldCredit(null));
-      dispatch(setWalletDaoCredit(null));
       dispatch(setWalletStakedAmountDisplay(''));
       return;
     }
@@ -367,9 +361,7 @@ export default function StakingClient() {
         if (typeof d.bonusAPR === 'number') dispatch(setWalletBonusApr(d.bonusAPR));
         if (typeof d.whaleBoostCredit === 'number') dispatch(setWalletWhaleCredit(d.whaleBoostCredit));
         const holdNum = Number(d.holdEarnCredit);
-        const daoNum = Number(d.daoCredit);
         dispatch(setWalletHoldCredit(Number.isFinite(holdNum) && holdNum > 0 ? holdNum : null));
-        dispatch(setWalletDaoCredit(Number.isFinite(daoNum) && daoNum > 0 ? daoNum : null));
         // Convert big strings (18 decimals) to display
         try {
           if (typeof d.stakedAmount === 'string') {

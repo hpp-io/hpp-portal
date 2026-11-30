@@ -11,7 +11,6 @@ interface AprState {
   aprBonus: number;
   aprWhaleCredit: number | undefined;
   aprHoldCredit: number | undefined;
-  aprDaoCredit: number | undefined;
   aprTotal: number;
   finalAPR: number;
 }
@@ -25,7 +24,6 @@ const initialState: AprState = {
   aprBonus: 0,
   aprWhaleCredit: undefined,
   aprHoldCredit: undefined,
-  aprDaoCredit: undefined,
   aprTotal: 10,
   finalAPR: 10,
 };
@@ -58,9 +56,6 @@ const aprSlice = createSlice({
     setAprHoldCredit: (state, action: PayloadAction<number | undefined>) => {
       state.aprHoldCredit = action.payload;
     },
-    setAprDaoCredit: (state, action: PayloadAction<number | undefined>) => {
-      state.aprDaoCredit = action.payload;
-    },
     setAprTotal: (state, action: PayloadAction<number>) => {
       state.aprTotal = action.payload;
     },
@@ -79,7 +74,6 @@ export const {
   setAprBonus,
   setAprWhaleCredit,
   setAprHoldCredit,
-  setAprDaoCredit,
   setAprTotal,
   setFinalAPR,
 } = aprSlice.actions;
