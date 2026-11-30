@@ -290,19 +290,19 @@ export const migrationData = {
       id: 3,
       question: "What are the steps of migration?",
       answer:
-        "Step 1: Initiate Swap\n• Convert your AERGO(Native/ERC-20) and AQT(ERC-20 only) into HPP(Ethereum).\n• This step consolidates all legacy assets under a single format for security and consistency.\n\nStep 2: Complete Swap\n• Convert your HPP(Ethereum) tokens into HPP(Mainnet).\n• The HPP(Mainnet) token is the primary currency for exchange listings, DAO governance, and ecosystem participation.\n\nOnly after this step are your tokens fully usable within the HPP Public Mainnet.",
+        "Step 1: Initiate Swap\n• Convert your AERGO(Native/ERC-20) and AQT(ERC-20 only) into HPP(ETH).\n• This step consolidates all legacy assets under a single format for security and consistency.\n\nStep 2: Complete Swap\n• Convert your HPP(ETH) tokens into HPP(HPP Mainnet).\n• The HPP(HPP Mainnet) token is the primary currency for exchange listings, DAO governance, and ecosystem participation.\n\nOnly after this step are your tokens fully usable within the HPP Public Mainnet.",
     },
     {
       id: 4,
       question: "Why is a two-step process required?",
       answer:
-        "The two-step structure ensures maximum security and integrity of the migration. By unifying all legacy tokens into HPP(Ethereum) first, the process prevents fragmentation and enables a controlled, transparent final migration into the HPP Public Mainnet.",
+        "The two-step structure ensures maximum security and integrity of the migration. By unifying all legacy tokens into HPP(ETH) first, the process prevents fragmentation and enables a controlled, transparent final migration into the HPP Public Mainnet.",
     },
     {
       id: 5,
       question: "What happens if I only complete Step 1?",
       answer:
-        "If you stop at Step 1, you will hold HPP(Ethereum), which is valid but not the primary utility token. To participate in governance, exchange listings, or ecosystem dApps, you must complete Step 2 to obtain HPP(Mainnet).",
+        "If you stop at Step 1, you will hold HPP(ETH), which is valid but not the primary utility token. To participate in governance, exchange listings, or ecosystem dApps, you must complete Step 2 to obtain HPP(HPP Mainnet).",
     },
     {
       id: 6,
