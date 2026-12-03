@@ -31,6 +31,8 @@ const STAKING_REWARD_CONTRACTS: Record<"sepolia" | "mainnet", StakingRewardContr
   mainnet: [
     { address: "0xa861CBe398C5b8235EFF0c749DcA630F555b25eF", season: 1, token: "HPP" },
     { address: "0x29cb09a804F9Ac6C82519b032b174f5309702a29", season: 2, token: "HPP" },
+    { address: "0x7B62cECB0375fEeb495267c3015729B6A3Fc7fea", season: 3, token: "HPP" },
+    { address: "0x2cd167D23cdf603C86440Ce3607AC7f09Db7B991", season: 3, token: "CHIP" },
   ],
 };
 
