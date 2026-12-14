@@ -17,6 +17,10 @@ import Big from 'big.js';
 import { navItems, legalLinks } from '@/config/navigation';
 import {
   getStakingRewardContracts,
+  getScheduledStakingRewardContracts,
+  getUpcomingStakingRewards,
+  formatStakingRewardOpensAt,
+  type UpcomingStakingReward,
   STAKING_REWARD_TOKENS,
   STAKING_REWARD_TOKEN_DECIMALS,
   type StakingRewardToken,
@@ -98,6 +102,17 @@ function formatHppClaimWeiDisplay(wei: bigint, decimals: number): string {
     if (v.gt(0) && v.lt(new Big('0.01'))) return '≈0.01';
   } catch {}
   return formatTokenBalance(val, 2);
+}
+
+/**
+ * Font size for a Claim tab amount: 40px, shrinking so the whole number stays on one line inside
+ * its column (the row is a size container, hence cqw). 42px is the token icon plus the gap.
+ */
+function claimAmountFontSize(text: string): string {
+  const digits = text.replace(/[^0-9≈-]/g, '').length;
+  const widthEm = digits * 0.66 + (text.length - digits) * 0.34;
+  const fixedPx = 42 + text.length * 0.8;
+  return `clamp(16px, calc((100cqw - ${fixedPx.toFixed(1)}px) / ${Math.max(widthEm, 0.66).toFixed(2)}), 40px)`;
 }
 
 const ZERO_CLAIMABLE: Record<StakingRewardToken, bigint> = { HPP: BigInt(0), CHIP: BigInt(0) };
@@ -310,6 +325,12 @@ export default function StakingClient() {
   const HPP_MULTICALL3_ADDRESS = hppChainContracts.multicall3;
   // Every staking reward contract ever deployed, oldest season first — see src/config/stakingRewards.ts.
   const rewardContracts = useMemo(() => getStakingRewardContracts(), []);
+  const scheduledRewardContracts = useMemo(() => getScheduledStakingRewardContracts(), []);
+  // Rewards announced but not open yet. Read after mount: it depends on the visitor's clock.
+  const [upcomingRewards, setUpcomingRewards] = useState<UpcomingStakingReward[]>([]);
+  useEffect(() => {
+    setUpcomingRewards(getUpcomingStakingRewards());
+  }, []);
   const DECIMALS = 18;
 
   // HPP network public client (Sepolia in dev, Mainnet in prod)
@@ -411,13 +432,23 @@ export default function StakingClient() {
           { headers: { accept: 'application/json' } },
         );
         const data = resp?.data as {
-          data?: { activities?: { id: string; timestamp: string; action: string; amount: string; status: string }[] };
+          data?: {
+            activities?: {
+              id: string;
+              timestamp: string;
+              action: string;
+              /** Token the amount is in. Absent on older API responses, which were HPP only. */
+              token?: string;
+              amount: string;
+              status: string;
+            }[];
+          };
         };
         const mapped = (data?.data?.activities ?? []).map((a) => ({
           id: a.id,
           date: dayjs(a.timestamp).format('YYYY-MM-DD HH:mm'),
           action: a.action,
-          amount: `${formatTokenBalance(a.amount, 3)} HPP`,
+          amount: `${formatTokenBalance(a.amount, 3)} ${a.token || 'HPP'}`,
           status: a.status,
         }));
         dispatch(updateBlockscoutActivities(mapped));
@@ -586,6 +617,8 @@ export default function StakingClient() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Claimable reward per token, in that token's base units (HPP: 18 decimals, CHIP: 6).
   const [claimableByToken, setClaimableByToken] = useState<Record<StakingRewardToken, bigint>>(ZERO_CLAIMABLE);
+  // Everything registered for the wallet per token, including rewards that are not open or funded yet.
+  const [rewardTotalByToken, setRewardTotalByToken] = useState<Record<StakingRewardToken, bigint>>(ZERO_CLAIMABLE);
   const [isClaimableLoading, setIsClaimableLoading] = useState(false);
   const [claimableInitialized, setClaimableInitialized] = useState(false);
   // Ensure wallet is on HPP network (mainnet or sepolia) for staking writes
@@ -739,10 +772,10 @@ export default function StakingClient() {
     }
   }, [publicClient, address, isConnected, HPP_STAKING_ADDRESS, HPP_MULTICALL3_ADDRESS, cooldownSeconds, dispatch]);
 
-  // Claimable amount from one reward contract, or 0 while the contract does not hold enough of its
-  // payout token to cover it — claim() reverts on an unfunded contract, so it must not be offered.
-  const readFundedClaimable = useCallback(
-    async (rewardAddress: `0x${string}`, beneficiary: `0x${string}`): Promise<bigint> => {
+  // One reward contract's amount for a wallet, and whether the contract holds enough of its payout
+  // token to pay it — claim() reverts on an unfunded contract, so it must not be offered.
+  const readReward = useCallback(
+    async (rewardAddress: `0x${string}`, beneficiary: `0x${string}`): Promise<{ amount: bigint; funded: boolean }> => {
       try {
         const [amount, rewardToken] = await Promise.all([
           publicClient.readContract({
@@ -757,54 +790,58 @@ export default function StakingClient() {
             functionName: 'hppToken',
           }),
         ]);
-        if (typeof amount !== 'bigint' || amount <= BigInt(0)) return BigInt(0);
-        const funded = (await publicClient.readContract({
+        if (typeof amount !== 'bigint' || amount <= BigInt(0)) return { amount: BigInt(0), funded: false };
+        const balance = (await publicClient.readContract({
           address: rewardToken as `0x${string}`,
           abi: standardArbErc20Abi,
           functionName: 'balanceOf',
           args: [rewardAddress],
         })) as bigint;
-        return funded >= amount ? amount : BigInt(0);
+        return { amount, funded: balance >= amount };
       } catch {
-        return BigInt(0);
+        return { amount: BigInt(0), funded: false };
       }
     },
     [publicClient],
   );
 
   const fetchClaimable = useCallback(async () => {
-    if (!isConnected || !address) {
+    if (!isConnected || !address || rewardContracts.length + scheduledRewardContracts.length === 0) {
       setClaimableByToken(ZERO_CLAIMABLE);
-      setIsClaimableLoading(false);
-      setClaimableInitialized(true);
-      return;
-    }
-    if (rewardContracts.length === 0) {
-      setClaimableByToken(ZERO_CLAIMABLE);
+      setRewardTotalByToken(ZERO_CLAIMABLE);
       setIsClaimableLoading(false);
       setClaimableInitialized(true);
       return;
     }
     try {
       setIsClaimableLoading(true);
-      // Sum claimable amounts across every season's reward contract, kept separate per token.
-      const amounts = await Promise.all(
-        rewardContracts.map(({ address: rewardAddress }) =>
-          readFundedClaimable(rewardAddress, address as `0x${string}`),
-        ),
+      // Amounts are summed across every season's reward contract, kept separate per token.
+      // "total" is everything registered for the wallet (shown on the Claim tab); "claimable" is the
+      // part that can be claimed right now: the claim is open and the contract is funded.
+      const contracts = [
+        ...rewardContracts.map((c) => ({ ...c, open: true })),
+        ...scheduledRewardContracts.map((c) => ({ ...c, open: false })),
+      ];
+      const rewards = await Promise.all(
+        contracts.map(({ address: rewardAddress }) => readReward(rewardAddress, address as `0x${string}`)),
       );
-      const totals: Record<StakingRewardToken, bigint> = { ...ZERO_CLAIMABLE };
-      amounts.forEach((a, i) => {
-        if (typeof a === 'bigint' && a > BigInt(0)) totals[rewardContracts[i].token] += a;
+      const claimable: Record<StakingRewardToken, bigint> = { ...ZERO_CLAIMABLE };
+      const total: Record<StakingRewardToken, bigint> = { ...ZERO_CLAIMABLE };
+      rewards.forEach(({ amount, funded }, i) => {
+        const { token, open } = contracts[i];
+        total[token] += amount;
+        if (open && funded) claimable[token] += amount;
       });
-      setClaimableByToken(totals);
+      setClaimableByToken(claimable);
+      setRewardTotalByToken(total);
     } catch {
       setClaimableByToken(ZERO_CLAIMABLE);
+      setRewardTotalByToken(ZERO_CLAIMABLE);
     } finally {
       setIsClaimableLoading(false);
       setClaimableInitialized(true);
     }
-  }, [address, isConnected, rewardContracts, readFundedClaimable]);
+  }, [address, isConnected, rewardContracts, scheduledRewardContracts, readReward]);
 
   const onStake = async () => {
     try {
@@ -1084,8 +1121,8 @@ export default function StakingClient() {
       for (const { address: rewardAddress, season } of tokenContracts) {
         const seasonLabel = `Season ${season} ${token}`;
 
-        const rewardWei = await readFundedClaimable(rewardAddress, address as `0x${string}`);
-        if (rewardWei <= BigInt(0)) continue;
+        const { amount: rewardWei, funded } = await readReward(rewardAddress, address as `0x${string}`);
+        if (rewardWei <= BigInt(0) || !funded) continue;
 
         try {
           showToast(`Waiting for ${seasonLabel} Claim...`, 'Please confirm in your wallet.', 'loading');
@@ -1230,6 +1267,7 @@ export default function StakingClient() {
       dispatch(setStakingExpectedReward('≈0 HPP'));
       dispatch(setStakingExpectedRewardLoading(false));
       setClaimableByToken(ZERO_CLAIMABLE);
+      setRewardTotalByToken(ZERO_CLAIMABLE);
       setClaimableInitialized(false);
     }
   }, [isConnected, dispatch]);
@@ -1258,10 +1296,10 @@ export default function StakingClient() {
   );
   const rewardClaimableDisplay = useMemo(
     () => ({
-      HPP: formatHppClaimWeiDisplay(claimableByToken.HPP, STAKING_REWARD_TOKEN_DECIMALS.HPP),
-      CHIP: formatHppClaimWeiDisplay(claimableByToken.CHIP, STAKING_REWARD_TOKEN_DECIMALS.CHIP),
+      HPP: formatHppClaimWeiDisplay(rewardTotalByToken.HPP, STAKING_REWARD_TOKEN_DECIMALS.HPP),
+      CHIP: formatHppClaimWeiDisplay(rewardTotalByToken.CHIP, STAKING_REWARD_TOKEN_DECIMALS.CHIP),
     }),
-    [claimableByToken],
+    [rewardTotalByToken],
   );
 
   // Calculate staking-specific finalAPR and expectedReward based on amount + stakedTotal (debounced)
@@ -1724,7 +1762,7 @@ export default function StakingClient() {
                               <div className="text-center text-white text-base font-normal leading-[1.2] tracking-[0.8px]">
                                 Unstaked Amount
                               </div>
-                              <div className="mt-3 flex min-h-[48px] items-center justify-center gap-2.5">
+                              <div className="@container mt-4.5 flex w-full min-h-[48px] items-center justify-center gap-2.5">
                                 {isConnected && (isCooldownsLoading || !cooldownsInitialized) ? (
                                   <DotLottieReact
                                     src="/lotties/Loading.lottie"
@@ -1741,13 +1779,16 @@ export default function StakingClient() {
                                 ) : (
                                   <>
                                     <HPPTickerIcon className="h-8 w-8 shrink-0" />
-                                    <span className="text-[40px] font-semibold leading-[1.2] tracking-[0.8px] text-white">
+                                    <span
+                                      className="whitespace-nowrap font-semibold leading-[1.2] tracking-[0.8px] text-white"
+                                      style={{ fontSize: claimAmountFontSize(isConnected ? unstakeClaimableDisplay : '-') }}
+                                    >
                                       {isConnected ? unstakeClaimableDisplay : '-'}
                                     </span>
                                   </>
                                 )}
                               </div>
-                              <div className="mt-6 w-full">
+                              <div className="mt-4.5 w-full">
                                 <Button
                                   variant="black"
                                   size="lg"
@@ -1774,11 +1815,11 @@ export default function StakingClient() {
                                 </Button>
                               </div>
                             </div>
-                            <div className="flex flex-col items-center rounded-[5px] bg-white/10 px-5 py-7.5 min-[900px]:col-span-2">
+                            <div className="@container flex flex-col items-center rounded-[5px] bg-white/10 px-5 py-7.5 min-[900px]:col-span-2">
                               <div className="text-center text-white text-base font-normal leading-[1.2] tracking-[0.8px]">
                                 Rewards Available
                               </div>
-                              <div className="mt-3 grid w-full grid-cols-1 gap-6 min-[480px]:grid-cols-2 min-[480px]:gap-0 min-[480px]:divide-x min-[480px]:divide-white/10">
+                              <div className="mt-4.5 grid w-full grid-cols-1 gap-6 @[520px]:grid-cols-2 @[520px]:gap-0 @[520px]:divide-x @[520px]:divide-white/30">
                                 {STAKING_REWARD_TOKENS.map((token) => {
                                   const TokenIcon = token === 'HPP' ? HPPTickerIcon : ChipTickerIcon;
                                   const claimDisabled =
@@ -1788,8 +1829,8 @@ export default function StakingClient() {
                                     !claimableInitialized ||
                                     claimableByToken[token] <= BigInt(0);
                                   return (
-                                    <div key={token} className="flex flex-col items-center min-[480px]:px-5">
-                                      <div className="flex min-h-[48px] items-center justify-center gap-2.5">
+                                    <div key={token} className="flex flex-col items-center @[520px]:px-5">
+                                      <div className="@container flex w-full min-h-[48px] items-center justify-center gap-2.5">
                                         {isConnected && (isClaimableLoading || !claimableInitialized) ? (
                                           <DotLottieReact
                                             src="/lotties/Loading.lottie"
@@ -1807,13 +1848,20 @@ export default function StakingClient() {
                                         ) : (
                                           <>
                                             <TokenIcon className="h-8 w-8 shrink-0" aria-label={token} />
-                                            <span className="text-[40px] font-semibold leading-[1.2] tracking-[0.8px] text-white">
+                                            <span
+                                              className="whitespace-nowrap font-semibold leading-[1.2] tracking-[0.8px] text-white"
+                                              style={{
+                                                fontSize: claimAmountFontSize(
+                                                  isConnected ? rewardClaimableDisplay[token] : '-',
+                                                ),
+                                              }}
+                                            >
                                               {isConnected ? rewardClaimableDisplay[token] : '-'}
                                             </span>
                                           </>
                                         )}
                                       </div>
-                                      <div className="mt-6 w-full">
+                                      <div className="mt-4.5 w-full">
                                         <Button
                                           variant="black"
                                           size="lg"
@@ -1831,6 +1879,18 @@ export default function StakingClient() {
                                   );
                                 })}
                               </div>
+                              {upcomingRewards.map((u) => (
+                                <p
+                                  key={`${u.season}-${u.opensAt}`}
+                                  className="mt-6 text-center text-sm font-normal leading-[1.5] text-white/80"
+                                >
+                                  Season {u.season} {u.tokens.join(' and ')} rewards can be claimed from{' '}
+                                  <span className="font-semibold text-white">
+                                    {formatStakingRewardOpensAt(u.opensAt)}
+                                  </span>
+                                  .
+                                </p>
+                              ))}
                             </div>
                           </div>
                           {!isConnected && (
