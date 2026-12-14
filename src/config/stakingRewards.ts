@@ -51,3 +51,38 @@ export function getStakingRewardContracts(now: number = Date.now()): StakingRewa
   const all = isSepoliaChain() ? STAKING_REWARD_CONTRACTS.sepolia : STAKING_REWARD_CONTRACTS.mainnet;
   return all.filter((c) => !c.opensAt || now >= Date.parse(c.opensAt));
 }
+
+/** Reward contracts that are registered but whose claim is not open yet at `now`. */
+export function getScheduledStakingRewardContracts(now: number = Date.now()): StakingRewardContract[] {
+  const all = isSepoliaChain() ? STAKING_REWARD_CONTRACTS.sepolia : STAKING_REWARD_CONTRACTS.mainnet;
+  return all.filter((c) => !!c.opensAt && now < Date.parse(c.opensAt));
+}
+
+export type UpcomingStakingReward = { season: number; tokens: StakingRewardToken[]; opensAt: string };
+
+/** Rewards that are scheduled but not open yet at `now`, one entry per season and opening time. */
+export function getUpcomingStakingRewards(now: number = Date.now()): UpcomingStakingReward[] {
+  const upcoming: UpcomingStakingReward[] = [];
+  for (const c of getScheduledStakingRewardContracts(now)) {
+    if (!c.opensAt) continue;
+    const entry = upcoming.find((u) => u.season === c.season && u.opensAt === c.opensAt);
+    if (!entry) upcoming.push({ season: c.season, tokens: [c.token], opensAt: c.opensAt });
+    else if (!entry.tokens.includes(c.token)) entry.tokens.push(c.token);
+  }
+  for (const u of upcoming) u.tokens.sort((a, b) => STAKING_REWARD_TOKENS.indexOf(a) - STAKING_REWARD_TOKENS.indexOf(b));
+  return upcoming;
+}
+
+/** Opening time as announced: Korea time, e.g. "December 15, 00:00 KST". */
+export function formatStakingRewardOpensAt(opensAt: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Seoul",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(opensAt));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("month")} ${get("day")}, ${get("hour")}:${get("minute")} KST`;
+}

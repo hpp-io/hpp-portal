@@ -95,9 +95,12 @@ export default function DashboardSection() {
   // Staking reward totals (claimed + unclaimed, across every season) from the portal backend's
   // event-sourced index of the HPP_StakingReward_S* contracts — see hpp-portal-backend's
   // src/jobs/stakingRewardIndexer.ts. Claiming itself still happens on-chain (Staking tab).
+  // HPP and CHIP are kept apart: they are different tokens and are never summed. `chip` is null
+  // when the backend response predates per-token totals, and the CHIP line is then left out.
   const [stakingRewardTotals, setStakingRewardTotals] = useState<{
     unclaimedTotal: string;
     claimedTotal: string;
+    chip: { unclaimedTotal: string; claimedTotal: string } | null;
   } | null>(null);
   const [stakingRewardTotalsLoading, setStakingRewardTotalsLoading] = useState(false);
 
@@ -114,11 +117,21 @@ export default function DashboardSection() {
         `${process.env.NEXT_PUBLIC_HPP_PORTAL_API_URL}/api/staking/rewards?walletAddress=${address}&network=${network}`,
         { headers: { accept: 'application/json' } },
       );
-      const data = resp?.data as { data?: { unclaimedTotal?: string; claimedTotal?: string } } | undefined;
+      const data = resp?.data as
+        | {
+            data?: {
+              unclaimedTotal?: string;
+              claimedTotal?: string;
+              totals?: { CHIP?: { unclaimedTotal?: string; claimedTotal?: string } };
+            };
+          }
+        | undefined;
       if (data?.data) {
+        const chip = data.data.totals?.CHIP;
         setStakingRewardTotals({
           unclaimedTotal: data.data.unclaimedTotal ?? '0',
           claimedTotal: data.data.claimedTotal ?? '0',
+          chip: chip ? { unclaimedTotal: chip.unclaimedTotal ?? '0', claimedTotal: chip.claimedTotal ?? '0' } : null,
         });
       } else {
         setStakingRewardTotals(null);
@@ -143,6 +156,17 @@ export default function DashboardSection() {
     if (!stakingRewardTotals) return '0';
     return formatTokenBalance(stakingRewardTotals.claimedTotal, 2);
   }, [stakingRewardTotals]);
+
+  // CHIP lines for the two reward cards; null hides the line (see stakingRewardTotals.chip).
+  const chipRewardDisplay = useMemo(() => {
+    if (!isConnected) return { claimed: '-', unclaimed: '-' };
+    const chip = stakingRewardTotals?.chip;
+    if (!chip) return null;
+    return {
+      claimed: formatTokenBalance(chip.claimedTotal, 2),
+      unclaimed: formatTokenBalance(chip.unclaimedTotal, 2),
+    };
+  }, [isConnected, stakingRewardTotals]);
 
   // Fetch wallet Expected APR based on current staked amount
   const fetchWalletExpectedApr = useCallback(async () => {
@@ -368,9 +392,10 @@ export default function DashboardSection() {
                   {isConnected && stakingRewardTotalsLoading ? (
                     <DotLottieReact src="/lotties/Loading.lottie" autoplay loop style={{ width: 32, height: 32 }} />
                   ) : (
-                    <span className="text-white text-xl font-normal leading-[24px] tracking-[0]">
-                      {isConnected ? `${totalRewardsClaimedDisplay} HPP` : '- HPP'}
-                    </span>
+                    <div className="flex flex-col gap-1 text-white text-xl font-normal leading-[24px] tracking-[0]">
+                      <span>{isConnected ? `${totalRewardsClaimedDisplay} HPP` : '- HPP'}</span>
+                      {chipRewardDisplay && <span>{chipRewardDisplay.claimed} CHIP</span>}
+                    </div>
                   )}
                 </div>
               </div>
@@ -382,9 +407,10 @@ export default function DashboardSection() {
                   {isConnected && stakingRewardTotalsLoading ? (
                     <DotLottieReact src="/lotties/Loading.lottie" autoplay loop style={{ width: 32, height: 32 }} />
                   ) : (
-                    <span className="text-white text-xl font-normal leading-[24px] tracking-[0]">
-                      {isConnected ? `${unclaimedRewardDisplay} HPP` : '- HPP'}
-                    </span>
+                    <div className="flex flex-col gap-1 text-white text-xl font-normal leading-[24px] tracking-[0]">
+                      <span>{isConnected ? `${unclaimedRewardDisplay} HPP` : '- HPP'}</span>
+                      {chipRewardDisplay && <span>{chipRewardDisplay.unclaimed} CHIP</span>}
+                    </div>
                   )}
                 </div>
               </div>
