@@ -122,4 +122,12 @@ export const hppStakingRewardAbi = [
     inputs: [],
     outputs: [],
   },
+  {
+    // The token this contract pays out. Named hppToken on-chain even when it pays CHIP.
+    type: 'function',
+    name: 'hppToken',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'address' }],
+  },
 ] as const;

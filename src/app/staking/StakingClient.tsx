@@ -739,6 +739,39 @@ export default function StakingClient() {
     }
   }, [publicClient, address, isConnected, HPP_STAKING_ADDRESS, HPP_MULTICALL3_ADDRESS, cooldownSeconds, dispatch]);
 
+  // Claimable amount from one reward contract, or 0 while the contract does not hold enough of its
+  // payout token to cover it — claim() reverts on an unfunded contract, so it must not be offered.
+  const readFundedClaimable = useCallback(
+    async (rewardAddress: `0x${string}`, beneficiary: `0x${string}`): Promise<bigint> => {
+      try {
+        const [amount, rewardToken] = await Promise.all([
+          publicClient.readContract({
+            address: rewardAddress,
+            abi: hppStakingRewardAbi,
+            functionName: 'getClaimableAmount',
+            args: [beneficiary],
+          }),
+          publicClient.readContract({
+            address: rewardAddress,
+            abi: hppStakingRewardAbi,
+            functionName: 'hppToken',
+          }),
+        ]);
+        if (typeof amount !== 'bigint' || amount <= BigInt(0)) return BigInt(0);
+        const funded = (await publicClient.readContract({
+          address: rewardToken as `0x${string}`,
+          abi: standardArbErc20Abi,
+          functionName: 'balanceOf',
+          args: [rewardAddress],
+        })) as bigint;
+        return funded >= amount ? amount : BigInt(0);
+      } catch {
+        return BigInt(0);
+      }
+    },
+    [publicClient],
+  );
+
   const fetchClaimable = useCallback(async () => {
     if (!isConnected || !address) {
       setClaimableByToken(ZERO_CLAIMABLE);
@@ -757,14 +790,7 @@ export default function StakingClient() {
       // Sum claimable amounts across every season's reward contract, kept separate per token.
       const amounts = await Promise.all(
         rewardContracts.map(({ address: rewardAddress }) =>
-          publicClient
-            .readContract({
-              address: rewardAddress,
-              abi: hppStakingRewardAbi,
-              functionName: 'getClaimableAmount',
-              args: [address as `0x${string}`],
-            })
-            .catch(() => BigInt(0)),
+          readFundedClaimable(rewardAddress, address as `0x${string}`),
         ),
       );
       const totals: Record<StakingRewardToken, bigint> = { ...ZERO_CLAIMABLE };
@@ -778,7 +804,7 @@ export default function StakingClient() {
       setIsClaimableLoading(false);
       setClaimableInitialized(true);
     }
-  }, [publicClient, address, isConnected, rewardContracts]);
+  }, [address, isConnected, rewardContracts, readFundedClaimable]);
 
   const onStake = async () => {
     try {
@@ -1058,18 +1084,7 @@ export default function StakingClient() {
       for (const { address: rewardAddress, season } of tokenContracts) {
         const seasonLabel = `Season ${season} ${token}`;
 
-        let rewardWei = BigInt(0);
-        try {
-          const amount = (await publicClient.readContract({
-            address: rewardAddress,
-            abi: hppStakingRewardAbi,
-            functionName: 'getClaimableAmount',
-            args: [address as `0x${string}`],
-          })) as bigint;
-          rewardWei = typeof amount === 'bigint' && amount > BigInt(0) ? amount : BigInt(0);
-        } catch {
-          rewardWei = BigInt(0);
-        }
+        const rewardWei = await readFundedClaimable(rewardAddress, address as `0x${string}`);
         if (rewardWei <= BigInt(0)) continue;
 
         try {
