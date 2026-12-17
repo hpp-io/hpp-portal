@@ -230,9 +230,9 @@ export const governanceData = {
 // Bridge Page Data
 export const bridgeData = {
   arbitrumBridgeTooltip:
-    "Official Arbitrum bridge between Ethereum and HPP Mainnet.\nDeposits are fast; withdrawals to Ethereum take about 1 day with Fast Withdrawal.",
+    "Withdrawals to Ethereum take about 1 day.",
   superbridgeTooltip:
-    "Base's canonical bridge between Ethereum and Base.\nDeposits do not wait for the finalization window; withdrawals to Ethereum wait 5 days, or 1 day when both TEE and ZK proofs back the proposal.",
+    "Withdrawals to Ethereum take 1 to 5 days.",
   faq: [
     {
       id: 1,
