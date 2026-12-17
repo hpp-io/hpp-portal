@@ -9,7 +9,7 @@ import Header from '@/components/ui/Header';
 import Footer from '@/components/ui/Footer';
 import { navItems, legalLinks } from '@/config/navigation';
 import { getEthContracts, getHppChainContracts } from '@/config/coreContracts';
-import { ARB, Orbiter, EthereumIcon, SepoliaIcon, USDCIcon, USDCEIcon, HPPTickerIcon } from '@/assets/icons';
+import { ARB, Superbridge, EthereumIcon, SepoliaIcon, USDCIcon, USDCEIcon, HPPTickerIcon } from '@/assets/icons';
 import { bridgeData } from '@/static/uiData';
 import FaqSection from '@/components/ui/Faq';
 import { useHppChain, useHppPublicClient } from '@/app/staking/hppClient';
@@ -56,16 +56,9 @@ const BRIDGE_TRACKING_MAX_ATTEMPTS = 36;
 const BRIDGE_L2_SDK_POLL_MS = 10_000;
 /** Persists a JSON array of `PendingBridgeTransfer`. Legacy single-object saves are migrated on read. */
 const BRIDGE_PENDING_STORAGE_KEY = 'hpp_bridge_pending_transfer_v1';
+const SUPERBRIDGE_HREF =
+  'https://superbridge.app/?fromChainKey=eth&fromTokenAddress=0xe33fbE7584EB79e2673abe576B7AC8C0De62565c&toChainKey=base&toTokenAddress=0xE9BB73eD2EC7B9F0BE463ce8aF24f2cF0ae7CCE6';
 const BRIDGE_L2_ETA_COPY = 'L2 arrival estimate will update in the status card.';
-
-/** Portal embed `theme` — double-encoded JSON per Arbitrum iframe (5px radius). */
-const ARBITRUM_EMBED_THEME_QUERY = `theme=${encodeURIComponent(
-  encodeURIComponent(
-    JSON.stringify({
-      borderRadius: '5px',
-    }),
-  ),
-)}`;
 
 const bridgeL2EtaTooltip = (startedAt: number, nowTs: number, etaMaxMs: number) => {
   const elapsedMs = Math.max(0, nowTs - startedAt);
@@ -443,21 +436,7 @@ export default function BridgeClient() {
     [bridgeUrlToken, L1_HPP_ADDRESS, isSepoliaEnv],
   );
   const arbitrumBridgeTokenQs = buildArbitrumBridgeTokenQuery(arbitrumBridgeL1Token);
-  const arbitrumBridgeEmbedHref = `https://portal.arbitrum.io/bridge/embed?${arbitrumBridgeQuery}${arbitrumBridgeTokenQs}&${ARBITRUM_EMBED_THEME_QUERY}`;
   const arbitrumBridgeExternalHref = `https://portal.arbitrum.io/bridge?${arbitrumBridgeQuery}${arbitrumBridgeTokenQs}`;
-  /**
-   * Deep link sets both contracts: `from` = Ethereum L1 HPP, `to` = HPP L2 HPP (env). UI may shorten the visible URL later.
-   */
-  const orbiterBridgeHref =
-    process.env.NEXT_PUBLIC_ORBITER_BRIDGE_URL?.trim() ||
-    (() => {
-      if (!L1_HPP_ADDRESS || !L2_HPP_ADDRESS) {
-        return 'https://www.orbiter.finance/';
-      }
-      const from = encodeURIComponent(L1_HPP_ADDRESS.trim().toLowerCase());
-      const to = encodeURIComponent(L2_HPP_ADDRESS.trim().toLowerCase());
-      return `https://www.orbiter.finance/trade/Ethereum/HPP?from=${from}&to=${to}`;
-    })();
   const activeRoute = routeConfig[selectedRoute];
   const l1NetworkLabel = isSepoliaEnv ? 'Sepolia' : 'Ethereum';
   const hppNetworkLabel = isSepoliaEnv ? 'HPP Sepolia' : 'HPP Mainnet';
@@ -2143,21 +2122,15 @@ export default function BridgeClient() {
               </div>
               <h1 className="text-[50px] leading-[1.5] font-[900] text-white text-center">Bridge</h1>
               <p className="text-xl text-[#bfbfbf] font-semibold leading-[1.5] max-w-5xl text-center">
-                HPP Bridge enables seamless and secure token transfers across multiple networks, ensuring
-                interoperability within the HPP ecosystem.
+                Move assets between Ethereum and HPP Mainnet or between Ethereum and Base through each network&apos;s
+                canonical bridge.
               </p>
             </div>
           </div>
 
           {/* Content */}
           <div className="px-5 max-w-6xl mx-auto mt-20">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="text-3xl leading-[1.5] font-[900] text-white">Arbitrum Official Bridge Widget</h2>
-                <p className="text-base text-[#bfbfbf] leading-[1.5]">
-                  Embedded bridge interface for HPP Mainnet transfers.
-                </p>
-              </div>
+            <div className="mb-5 flex justify-end">
               {showNativeBridge && isConnected && address ? (
                 <button
                   type="button"
@@ -2176,26 +2149,6 @@ export default function BridgeClient() {
                   </svg>
                 </button>
               ) : null}
-            </div>
-
-            {/* Arbitrum Bridge Widget — fills up to 840px wide so it matches the embed layout better than fixed 540 */}
-            <div className="mb-5 rounded-[5px] p-4 sm:p-5 overflow-x-auto scrollbar-hide">
-              <div
-                className="relative mx-auto w-full max-w-[840px] overflow-hidden rounded-[4px]"
-                style={{ height: 920 }}
-              >
-                <iframe
-                  key={arbitrumBridgeEmbedHref}
-                  title="Arbitrum Bridge Widget"
-                  src={arbitrumBridgeEmbedHref}
-                  width={840}
-                  height={920}
-                  allow="clipboard-write"
-                  allowFullScreen
-                  className="absolute inset-0 h-full w-full border-0"
-                  style={{ backgroundColor: 'transparent' }}
-                />
-              </div>
             </div>
 
             {/* HPP Native Bridge (temporarily hidden) */}
@@ -2460,87 +2413,78 @@ export default function BridgeClient() {
               </div>
             )}
 
-            {/* Bridge links — Arbitrum opens full portal (embed URL is iframe-only) */}
-            <div className="mt-16 pt-10 border-t border-[#2D2D2D]">
+            {/* Canonical bridges — external links */}
+            <div>
               <div className="mb-5">
-                <h2 className="text-3xl leading-[1.5] font-[900] text-white">External Bridge Links</h2>
+                <h2 className="text-3xl leading-[1.5] font-[900] text-white">Canonical Bridge</h2>
                 <p className="text-base text-[#bfbfbf] leading-[1.5]">
-                  Direct links to bridge interfaces. The Arbitrum entry opens the official bridge portal in a new tab
-                  (same route and token params as the widget above).
+                  Use the official bridge of the network you want to move assets to or from.
                 </p>
               </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Arbitrum Official Bridge — full portal URL (not /embed) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="relative rounded-[5px] p-6 bg-primary flex flex-col">
                   <span
-                    className="group/canonical absolute top-5 right-5 shrink-0 cursor-help rounded-full border border-[#1f3f2a] bg-[#0f2a1b] px-2.5 py-1 text-xs font-semibold leading-none text-[#4ade80] outline-offset-2 focus-within:outline focus-within:outline-2 focus-within:outline-primary"
+                    className="group/tag absolute top-5 right-5 shrink-0 cursor-help rounded-full border border-[#1f3f2a] bg-[#0f2a1b] px-2.5 py-1 text-xs font-semibold leading-none text-[#4ade80] outline-offset-2 focus-within:outline focus-within:outline-2 focus-within:outline-primary"
                     tabIndex={0}
-                    aria-label={bridgeData.canonicalBridgeTooltip}
+                    aria-label={bridgeData.arbitrumBridgeTooltip}
                   >
-                    Canonical Bridge
+                    Arbitrum Official Bridge
                     <span
-                      className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[min(18rem,calc(100vw-2rem))] whitespace-pre-line rounded-[6px] border border-[#2D2D2D] bg-[#111111] px-2.5 py-2 text-left text-[11px] font-medium leading-snug text-[#cfcfcf] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/canonical:opacity-100 group-focus-within/canonical:opacity-100"
+                      className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[min(18rem,calc(100vw-2rem))] whitespace-pre-line rounded-[6px] border border-[#2D2D2D] bg-[#111111] px-2.5 py-2 text-left text-[11px] font-medium leading-snug text-[#cfcfcf] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/tag:opacity-100 group-focus-within/tag:opacity-100"
                       role="tooltip"
                     >
-                      {bridgeData.canonicalBridgeTooltip}
+                      {bridgeData.arbitrumBridgeTooltip}
                     </span>
                   </span>
-                  <div className="flex flex-col items-start gap-2.5 flex-1 pr-24 md:pr-0">
-                  <Image src={ARB} alt="Arbitrum" width={30} height={30} />
-                  <h3 className="text-white text-xl font-semibold leading-[1.5]">Arbitrum Official Bridge</h3>
-                  <p className="text-white/90 text-base text-normal leading-[1.5] max-w-md">
-                    The most secure way to transfer assets between Ethereum and Arbitrum, ideal for high-value or
-                    long-term holdings.
-                  </p>
+                  <div className="flex flex-col items-start gap-2.5 flex-1">
+                    <Image src={ARB} alt="Arbitrum" width={30} height={30} />
+                    <h3 className="text-white text-xl font-semibold leading-[1.5]">Arbitrum Bridge</h3>
+                    <p className="text-white/90 text-base text-normal leading-[1.5] max-w-md">Move assets between Ethereum and HPP Mainnet.</p>
+                  </div>
+                  <div className="pt-6">
+                    <Button variant="white" size="lg" href={arbitrumBridgeExternalHref} external className="cursor-pointer">
+                      Go to Bridge
+                    </Button>
+                  </div>
                 </div>
-                <div className="pt-6">
-                  <Button variant="white" size="lg" href={arbitrumBridgeExternalHref} external className="cursor-pointer">
-                    Go to Bridge
-                  </Button>
+
+                <div className="relative rounded-[5px] p-6 bg-primary flex flex-col">
+                  <span
+                    className="group/tag absolute top-5 right-5 shrink-0 cursor-help rounded-full border border-[#1f3f2a] bg-[#0f2a1b] px-2.5 py-1 text-xs font-semibold leading-none text-[#4ade80] outline-offset-2 focus-within:outline focus-within:outline-2 focus-within:outline-primary"
+                    tabIndex={0}
+                    aria-label={bridgeData.superbridgeTooltip}
+                  >
+                    Base Official Bridge
+                    <span
+                      className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[min(18rem,calc(100vw-2rem))] whitespace-pre-line rounded-[6px] border border-[#2D2D2D] bg-[#111111] px-2.5 py-2 text-left text-[11px] font-medium leading-snug text-[#cfcfcf] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/tag:opacity-100 group-focus-within/tag:opacity-100"
+                      role="tooltip"
+                    >
+                      {bridgeData.superbridgeTooltip}
+                    </span>
+                  </span>
+                  <div className="flex flex-col items-start gap-2.5 flex-1">
+                    <Image src={Superbridge} alt="Superbridge" width={30} height={30} />
+                    <h3 className="text-white text-xl font-semibold leading-[1.5]">Superbridge</h3>
+                    <p className="text-white/90 text-base text-normal leading-[1.5] max-w-md">Move HPP between Ethereum and Base through Base&apos;s canonical bridge.</p>
+                  </div>
+                  <div className="pt-6">
+                    <Button variant="white" size="lg" href={SUPERBRIDGE_HREF} external className="cursor-pointer">
+                      Go to Bridge
+                    </Button>
+                  </div>
                 </div>
               </div>
 
-              {/* Orbiter Bridge */}
-                <div className="relative rounded-[5px] p-6 bg-primary flex flex-col">
-                  <span
-                    className="group/liquidity absolute top-5 right-5 shrink-0 cursor-help rounded-full border border-[#0784C3]/50 bg-[#0b1720] px-2.5 py-1 text-xs font-semibold leading-none text-[#93c5fd] outline-offset-2 focus-within:outline focus-within:outline-2 focus-within:outline-primary"
-                    tabIndex={0}
-                    aria-label={bridgeData.liquidityBridgeTooltip}
-                  >
-                    Liquidity Bridge
-                    <span
-                      className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[min(18rem,calc(100vw-2rem))] whitespace-pre-line rounded-[6px] border border-[#2D2D2D] bg-[#111111] px-2.5 py-2 text-left text-[11px] font-medium leading-snug text-[#cfcfcf] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.45)] transition-opacity duration-150 group-hover/liquidity:opacity-100 group-focus-within/liquidity:opacity-100"
-                      role="tooltip"
-                    >
-                      {bridgeData.liquidityBridgeTooltip}
-                    </span>
-                  </span>
-                  <div className="flex flex-col items-start gap-2.5 flex-1 pr-24 md:pr-0">
-                  <Image src={Orbiter} alt="Orbiter" width={30} height={30} />
-                  <h3 className="text-white text-xl font-semibold leading-[1.5]">Orbiter Bridge</h3>
-                  <p className="text-white/90 text-base text-normal leading-[1.5] max-w-md">
-                    A fast, low-cost solution for moving assets, ideal for quick transfers and multi-chain activity.
-                  </p>
-                </div>
-                <div className="pt-6">
-                    <Button variant="white" size="lg" href={orbiterBridgeHref} external className="cursor-pointer">
-                    Go to Bridge
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Disclaimer */}
-            <p className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] mt-5 mb-25">
-                The Arbitrum link opens Arbitrum’s official bridge portal (not the embedded iframe URL). Orbiter is an
-                independent third-party service. HPP does not operate these interfaces and is not responsible for their
-                security or for any loss from using them.
-            </p>
+              <p className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] mt-5 mb-25">
+                Withdrawals to Ethereum through a canonical bridge take longer than deposits. The Arbitrum Bridge and
+                Superbridge are independent services. HPP does not operate these interfaces and is not responsible for
+                their security or for any loss from using them.
+              </p>
             </div>
 
             {/* FAQ */}
-            <FaqSection items={bridgeData.faq} className="mb-20" />
+            <FaqSection items={bridgeData.faq} defaultOpenIds={[1]} className="mb-20" />
           </div>
 
           {bridgeHistoryDrawerOpen && (

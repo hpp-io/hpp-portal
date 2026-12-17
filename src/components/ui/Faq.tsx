@@ -13,12 +13,14 @@ export function FaqSection({
   title = 'Frequently Asked Questions',
   items,
   className = '',
+  defaultOpenIds = [],
 }: {
   title?: string;
   items: FaqItem[];
   className?: string;
+  defaultOpenIds?: number[];
 }) {
-  const [openIds, setOpenIds] = React.useState<number[]>([]);
+  const [openIds, setOpenIds] = React.useState<number[]>(defaultOpenIds);
 
   const toggle = (id: number) =>
     setOpenIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));

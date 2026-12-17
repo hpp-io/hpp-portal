@@ -4,9 +4,9 @@ Interact with the HPP Mainnet network — migrate assets, bridge to the native n
 
 ## Features
 
-- **Asset Bridging (to HPP Mainnet)**: Links to trusted bridges
-  - Arbitrum Official Bridge → HPP Mainnet
-  - Orbiter Bridge → fast L2 transfers (URL override via env)
+- **Asset Bridging**: Links to each network's canonical bridge
+  - Arbitrum Bridge → Ethereum ↔ HPP Mainnet
+  - Superbridge → Ethereum ↔ Base (HPP)
 - **Token Migration (AERGO / AQT → HPP on Ethereum)**: In‑app migration
 - **Staking (HPP on HPP chain)**: Stake / Unstake / Claim, reward contract when configured, wallet APR / dashboard, activity history (Blockscout proxy)
 - **Staking pre‑registration**: Time‑boxed campaign UI when enabled
@@ -96,7 +96,6 @@ NEXT_PUBLIC_GHOST_CONTENT_API_KEY=
 
 # Bridge — optional tracking API and overrides
 # NEXT_PUBLIC_BRIDGE_TRACKING_API_BASE=https://...
-# NEXT_PUBLIC_ORBITER_BRIDGE_URL=https://...
 # NEXT_PUBLIC_BRIDGE_L1_RPC_URL=https://...
 
 # Optional staking APR fallback for display
