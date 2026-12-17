@@ -229,45 +229,58 @@ export const governanceData = {
 
 // Bridge Page Data
 export const bridgeData = {
-  canonicalBridgeTooltip:
-    "Official Arbitrum rollup bridge with Ethereum-level security.\nDeposits are fast; withdrawals to Ethereum can take up to 7 days.",
-  liquidityBridgeTooltip:
-    "Third-party liquidity bridge (Orbiter). Usually completes in a few minutes.\nFaster and lower cost, but a different trust model than the official bridge.",
+  arbitrumBridgeTooltip:
+    "Official Arbitrum bridge between Ethereum and HPP Mainnet.\nDeposits are fast; withdrawals to Ethereum take about 1 day with Fast Withdrawal.",
+  superbridgeTooltip:
+    "Base's canonical bridge between Ethereum and Base.\nDeposits do not wait for the finalization window; withdrawals to Ethereum wait 5 days, or 1 day when both TEE and ZK proofs back the proposal.",
   faq: [
     {
       id: 1,
-      question: "What bridges does HPP support?",
-      answer: "HPP provides access to the Arbitrum Official Bridge and Orbiter Bridge for seamless asset transfers",
+      question: "Which bridge should I use?",
+      answer:
+        "Use the Arbitrum Bridge to move assets between Ethereum and HPP Mainnet (Ethereum L2). Use Superbridge to move HPP between Ethereum and Base.",
     },
     {
       id: 2,
-      question: "What is the difference between these bridges?",
+      question: "Is HPP on Base the same HPP token?",
       answer:
-        "1) Arbitrum Official Bridge – The canonical bridge for transferring assets between Ethereum and Arbitrum with full Ethereum-level security.\n2) Orbiter Bridge – A fast, low-cost cross-rollup bridge for moving assets.",
+        "Yes. HPP on Base is the same HPP token. It is minted only against HPP deposited in the bridge on Ethereum, so the total supply stays at 1,700,000,000 HPP.",
     },
     {
       id: 3,
-      question: "Are these bridges operated by HPP?",
+      question: "Can I bridge directly between HPP Mainnet and Base?",
       answer:
-        "No. The Arbitrum Official Bridge and Orbiter Bridge are independent third-party services. HPP links to them for your convenience but does not operate, control, or guarantee their performance.",
+        "There is no direct bridge between HPP Mainnet and Base. The canonical bridges on this page connect Ethereum with HPP Mainnet and Ethereum with Base. To move HPP between HPP Mainnet and Base, bridge it back to Ethereum first and then bridge it to the other network.",
     },
     {
       id: 4,
-      question: "Is HPP responsible if I lose funds using a third-party bridge?",
+      question: "How long do transfers take?",
       answer:
-        "No. HPP is not responsible for the operations, security, or any losses resulting from the use of third-party services. Always use caution and verify details before transferring assets.",
+        "1) Arbitrum Bridge: Deposits to HPP Mainnet are fast. Withdrawals from HPP Mainnet to Ethereum take about 1 day with Fast Withdrawal.\n2) Superbridge: Deposits from Ethereum to Base do not wait for the finalization window. Withdrawals from Base to Ethereum through the standard bridge wait for Base's finalization window, which is 5 days, or 1 day when both TEE and ZK proofs back the proposal. On Base Mainnet a separate 1-day delay starts when the withdrawal is proved on Ethereum.",
     },
     {
       id: 5,
       question: "Are there fees for using these bridges?",
       answer:
-        "Yes. Each bridge charges network gas fees and, in some cases, additional service fees. Fees vary depending on the network and bridge provider.",
+        "Yes. Bridge transactions pay network gas fees. On HPP Mainnet and on Base, network fees are paid in ETH. Depending on the route, Superbridge may also route through third-party bridges, so check the route and fees it shows before you confirm.",
     },
     {
       id: 6,
-      question: "How long do transfers take?",
+      question: "Where can I find the official HPP contract addresses?",
       answer:
-        "1) Arbitrum Official Bridge: Instant deposits, but withdrawals to Ethereum can take up to 7 days due to fraud-proof windows.\n2) Orbiter Bridge: Typically completes in few minutes, depending on network conditions.",
+        "Official HPP token addresses for Ethereum, HPP Mainnet and Base are listed in the HPP documentation at [docs.hpp.io/getting-started/hpp-contracts](https://docs.hpp.io/getting-started/hpp-contracts). Check the contract address, not the token name, before you add or send HPP.\n\n- Ethereum: 0xe33fbE7584EB79e2673abe576B7AC8C0De62565c\n- HPP Mainnet: 0xB48334E7938367bC24Fe1F19000D6f06C622E6c7\n- Base: 0xE9BB73eD2EC7B9F0BE463ce8aF24f2cF0ae7CCE6",
+    },
+    {
+      id: 7,
+      question: "How do I add HPP Mainnet to my wallet?",
+      answer:
+        "HPP Mainnet uses Chain ID 190415 and ETH as its gas token. You can add it in one click from Chainlist ([chainlist.org/chain/190415](https://chainlist.org/chain/190415)) or add it manually with the RPC endpoint https://mainnet.hpp.io. See the Network Information page in the HPP documentation for details.",
+    },
+    {
+      id: 8,
+      question: "Are these bridges operated by HPP?",
+      answer:
+        "No. The Arbitrum Bridge and Superbridge are independent services. HPP links to them for your convenience but does not operate, control or guarantee them, and is not responsible for their security or for any loss from using them.",
     },
   ],
 };
