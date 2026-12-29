@@ -11,8 +11,8 @@ export interface UiState {
 
 const initialState: UiState = {
   sidebarOpen: false,
-  topTab: 'overview',
-  activeTab: 'stake',
+  topTab: 'staking',
+  activeTab: 'unstake',
 };
 
 const uiSlice = createSlice({

@@ -12,6 +12,10 @@ import { homeData } from '@/static/uiData';
 import Image from 'next/image';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import axios from 'axios';
+import SunsetNoticeModal from '@/components/ui/SunsetNoticeModal';
+
+/** Hidden while new staking is closed ahead of the HPP Mainnet sunset. */
+const SHOW_STAKING_SEASON_BANNER = false;
 
 function formatAprDisplay(apr: number): string {
   const rounded = Math.round(apr * 10) / 10;
@@ -68,6 +72,7 @@ export default function HomeClient() {
 
   return (
     <div className="flex flex-col h-screen bg-black text-white overflow-x-hidden">
+      <SunsetNoticeModal />
       <Header
         onMenuClick={() => setSidebarOpen(true)}
         isSidebarOpen={sidebarOpen}
@@ -108,7 +113,7 @@ export default function HomeClient() {
               const seasonAction = (homeData.quickActions as any[]).find(
                 (a) => a.title === 'Staking' || a.title === 'Pre-Registration' || a.openHref,
               );
-              if (!seasonAction) return null;
+              if (!seasonAction || !SHOW_STAKING_SEASON_BANNER) return null;
 
               const showBannerOverlay = maxAprLoading;
               const href: string | undefined = seasonAction.openHref ?? seasonAction.href;

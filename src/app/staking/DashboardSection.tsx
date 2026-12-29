@@ -319,53 +319,9 @@ export default function DashboardSection() {
       {/* Stats grid */}
       <div className="w-full mb-5">
         <div className="rounded-[8px] border border-[#2D2D2D] overflow-hidden">
-          <div className="grid grid-cols-1 min-[1000px]:grid-cols-[2fr_1fr_1fr] gap-0">
-            {/* Expected APR (spans 2 rows on wide) */}
-            <div className="bg-[#121212] px-5 py-7.5 min-[1000px]:row-span-2 border-[#2D2D2D] text-center sm:text-left">
-              <div className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] font-normal">
-                Your Expected APR
-              </div>
-              <div className="mt-2.5 text-[60px] leading-[64px] tracking-[0] font-semibold text-[#5DF23F]">
-                {isConnected ? (
-                  walletFinalAprLoading ? (
-                    <div className="flex items-center justify-center">
-                      <DotLottieReact src="/lotties/Loading.lottie" autoplay loop style={{ width: 48, height: 48 }} />
-                    </div>
-                  ) : (
-                    expectedAprDisplay
-                  )
-                ) : (
-                  '10%+'
-                )}
-              </div>
-              <div className="mt-10 min-[1440px]:mt-15 text-white text-sm leading-[1] tracking-[0]">
-                {typeof walletBaseApr === 'number' && typeof walletBonusApr === 'number' ? (
-                  <>
-                    <span className="block sm:inline">
-                      Base APR ({walletBaseApr}% + 🔥{walletBonusApr}%)
-                    </span>
-                    <span className="block sm:inline text-[#5DF23F] font-bold text-base leading-[1] my-3 sm:my-0 sm:mx-2">
-                      ×
-                    </span>
-                    <span className="block sm:inline">
-                      Bonus Credit ({whaleCreditStr} × {holdCreditStr})
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="block sm:inline">Base APR (10% + 🔥-%)</span>
-                    <span className="block sm:inline text-[#5DF23F] font-bold text-base leading-[1] my-3 sm:my-0 sm:mx-2">
-                      ×
-                    </span>
-                    <span className="block sm:inline">Bonus Credit (🐳-% × 💰-%)</span>
-                  </>
-                )}
-              </div>
-            </div>
-            {/* Right cards: 1 col on narrow, 2 cols from 640px, then "contents" on wide to preserve 3-col layout */}
-            <div className="grid grid-cols-1 min-[640px]:grid-cols-2 min-[1000px]:contents text-center min-[640px]:text-left">
-              {/* Row 1 */}
-              <div className="bg-[#121212] px-5 py-7.5 border-t border-[#2D2D2D] min-[1000px]:border-t-0 min-[1000px]:border-l">
+          <div className="grid grid-cols-1 gap-0">
+            <div className="grid grid-cols-1 min-[640px]:grid-cols-3 text-center min-[640px]:text-left">
+              <div className="bg-[#121212] px-5 py-7.5">
                 <div className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] font-normal">
                   Total Staked Amount
                 </div>
@@ -375,16 +331,7 @@ export default function DashboardSection() {
                   </span>
                 </div>
               </div>
-              <div className="bg-[#121212] px-5 py-7.5 border-t border-[#2D2D2D] min-[640px]:border-l min-[640px]:border-[#2D2D2D] min-[1000px]:border-t-0 min-[1000px]:border-l">
-                <div className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] font-normal">
-                  Expected Annual Reward
-                </div>
-                <div className="mt-2.5 text-white text-xl font-normal leading-[24px] tracking-[0]">
-                  {annualRewardFromStake}
-                </div>
-              </div>
-              {/* Row 2 */}
-              <div className="bg-[#121212] px-5 py-7.5 border-t border-[#2D2D2D] min-[1000px]:border-l">
+              <div className="bg-[#121212] px-5 py-7.5 border-t border-[#2D2D2D] min-[640px]:border-t-0 min-[640px]:border-l">
                 <div className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] font-normal">
                   Total Rewards Claimed
                 </div>
@@ -399,7 +346,7 @@ export default function DashboardSection() {
                   )}
                 </div>
               </div>
-              <div className="bg-[#121212] px-5 py-7.5 border-t border-[#2D2D2D] min-[640px]:border-l min-[640px]:border-[#2D2D2D] min-[1000px]:border-l">
+              <div className="bg-[#121212] px-5 py-7.5 border-t border-[#2D2D2D] min-[640px]:border-t-0 min-[640px]:border-l">
                 <div className="text-[#bfbfbf] text-base leading-[1.5] tracking-[0.8px] font-normal">
                   Unclaimed Reward
                 </div>

@@ -72,6 +72,13 @@ export const hppStakingAbi = [
   },
   {
     type: 'function',
+    name: 'paused',
+    stateMutability: 'view',
+    inputs: [],
+    outputs: [{ type: 'bool' }],
+  },
+  {
+    type: 'function',
     name: 'cooldownDuration',
     stateMutability: 'view',
     inputs: [],

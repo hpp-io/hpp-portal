@@ -35,6 +35,10 @@ import { useEnsureChain } from '@/hooks/useWallet';
 import { config as wagmiConfig } from '@/config/walletConfig';
 import axios from 'axios';
 import OverviewSection from './OverviewSection';
+import SunsetBanner from './SunsetBanner';
+import FaqSection from '@/components/ui/Faq';
+import { stakingData } from '@/static/uiData';
+import { isStakingPauseTimeReached } from '@/config/sunset';
 import DashboardSection from './DashboardSection';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import type { UiState, StakingTab, TopTab } from '@/store/slices/uiSlice';
@@ -121,11 +125,13 @@ const VALID_TOP_TABS = ['overview', 'staking', 'dashboard'] as const;
 const VALID_STAKING_TABS = ['stake', 'unstake', 'claim'] as const;
 const STAKING_TAB_PARAM = 'tab';
 const STAKING_PATH = '/staking/';
-const DEFAULT_STAKING_TAB: StakingTab = 'stake';
-const DEFAULT_TOP_TAB: TopTab = 'overview';
+// New staking is closed ahead of the HPP Mainnet sunset: land on Unstake.
+const DEFAULT_STAKING_TAB: StakingTab = 'unstake';
+const DEFAULT_TOP_TAB: TopTab = 'staking';
 
 function isValidStakingTab(v: string | null): v is StakingTab {
-  return !!v && (VALID_STAKING_TABS as readonly string[]).includes(v);
+  // 'stake' is closed, so a deep link to it falls back to the default tab.
+  return !!v && v !== 'stake' && (VALID_STAKING_TABS as readonly string[]).includes(v);
 }
 
 function isValidTopTab(v: string | null): v is TopTab {
@@ -340,6 +346,26 @@ export default function StakingClient() {
   const { data: walletClient } = useWalletClient();
   const currentChainId = useChainId();
   const { chain: hppChain, id: HPP_CHAIN_ID, rpcUrl } = useHppChain();
+
+  // Stage 2 of the sunset: read-only once the staking contract is paused (or the pause time has passed)
+  const [stakingPaused, setStakingPaused] = useState(false);
+  useEffect(() => {
+    if (isStakingPauseTimeReached()) {
+      setStakingPaused(true);
+      return;
+    }
+    if (!HPP_STAKING_ADDRESS) return;
+    let cancelled = false;
+    publicClient
+      .readContract({ address: HPP_STAKING_ADDRESS, abi: hppStakingAbi, functionName: 'paused' })
+      .then((paused) => {
+        if (!cancelled && paused) setStakingPaused(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [publicClient, HPP_STAKING_ADDRESS]);
 
   // Read cooldown duration (seconds) from staking contract
   const fetchCooldownDuration = useCallback(async () => {
@@ -1493,6 +1519,7 @@ export default function StakingClient() {
         >
           {/* Wrap content to push footer to bottom on mobile */}
           <div className="min-h-[calc(100vh-66px)] min-[1200px]:min-h-[calc(100vh-85px)] flex flex-col">
+            <SunsetBanner paused={stakingPaused} />
             {/* Hero Section */}
             <div className="py-12.5">
               <div className="px-5 max-w-6xl mx-auto text-center">
@@ -1559,8 +1586,9 @@ export default function StakingClient() {
                       <div className="w-full mb-5">
                         <div className="flex items-center gap-2">
                           {(['stake', 'unstake', 'claim'] as StakingTab[]).map((id) => {
-                            const isActive = activeTab === id;
-                            const label = id === 'stake' ? 'Stake' : id === 'unstake' ? 'Unstake' : 'Claim';
+                            const tabDisabled = stakingPaused || id === 'stake';
+                            const isActive = !tabDisabled && activeTab === id;
+                            const label = id === 'stake' ? 'Staking Closed' : id === 'unstake' ? 'Unstake' : 'Claim';
                             const iconClass = [
                               'w-4.5 h-4.5',
                               'fill-current [&_*]:fill-current',
@@ -1585,12 +1613,23 @@ export default function StakingClient() {
                                 ].join(' ')}
                                 leftIcon={leftIcon}
                                 aria-pressed={isActive}
+                                disabled={tabDisabled}
                                 onClick={() => handleStakingTabChange(id)}
                               >
                                 {label}
                               </Button>
                             );
                           })}
+                        </div>
+                        <div className="mt-4 rounded-[5px] border border-white/20 bg-black/25 px-4 py-3 text-sm leading-[1.5] text-white">
+                          {stakingPaused ? (
+                            <>
+                              <span className="font-semibold">Read-only</span> — Stake, Unstake and Claim are disabled
+                              because the staking contract is paused.
+                            </>
+                          ) : (
+                            'New staking is closed ahead of the HPP Mainnet sunset.'
+                          )}
                         </div>
                       </div>
                       {(activeTab === 'stake' || activeTab === 'unstake') && (
@@ -1619,6 +1658,7 @@ export default function StakingClient() {
                                 } text-[40px] font-semibold leading-[1.2] tracking-[0.8px] placeholder:text-white/60`}
                                 value={formatDisplayAmount(amount)}
                                 placeholder="0.00"
+                                disabled={stakingPaused}
                                 onChange={(e) => handleAmountChange(e.target.value)}
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
@@ -1640,7 +1680,8 @@ export default function StakingClient() {
                                 <button
                                   key={p}
                                   onClick={() => (activeTab === 'stake' ? setPercent(p) : setUnstakePercent(p))}
-                                  className="bg-white text-black rounded-full px-5 py-2 text-base font-normal leading-[1] cursor-pointer transition-opacity duration-200 hover:opacity-90 focus:outline-none focus:ring-0 focus-visible:outline-none focus:shadow-none"
+                                  disabled={stakingPaused}
+                                  className="bg-white text-black rounded-full px-5 py-2 text-base font-normal leading-[1] cursor-pointer transition-opacity duration-200 hover:opacity-90 focus:outline-none focus:ring-0 focus-visible:outline-none focus:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   {label}
                                 </button>
@@ -1655,59 +1696,11 @@ export default function StakingClient() {
                                 {activeTab === 'stake' ? totalStakedAmountWithInput : totalStakedAmountAfterUnstake}
                               </span>
                             </div>
-                            <div className="mt-3 grid grid-cols-1 min-[800px]:grid-cols-2 gap-2.5 justify-items-stretch">
-                              <div className="w-full rounded-[5px] bg-white/10 p-5 text-center">
-                                <div className="text-white text-base leading-[1.2] tracking-[0.8px] font-normal">
-                                  Expected APR
-                                </div>
-                                <div className="text-white text-xl leading-[1.2] tracking-[0.8px] font-semibold mt-1">
-                                  {stakingExpectedRewardLoading ? (
-                                    <div className="flex items-center justify-center">
-                                      <DotLottieReact
-                                        src="/lotties/Loading.lottie"
-                                        autoplay
-                                        loop
-                                        style={{ width: 24, height: 24 }}
-                                      />
-                                    </div>
-                                  ) : (
-                                    expectedAprDisplay
-                                  )}
-                                </div>
+                            {!stakingPaused && (
+                              <div className="mt-5 rounded-[5px] border border-white/20 bg-black/25 px-4 py-3 text-sm leading-[1.5] text-white">
+                                <span className="font-semibold">No cooldown</span> — claim immediately after unstaking.
                               </div>
-                              <div className="w-full rounded-[5px] bg-white/10 p-5 text-center">
-                                <div className="text-white text-base leading-[1.2] tracking-[0.8px] font-normal">
-                                  Expected Annual Reward
-                                </div>
-                                <div className="text-white text-xl leading-[1.2] tracking-[0.8px] font-semibold mt-1">
-                                  {stakingExpectedRewardLoading ? (
-                                    <div className="flex items-center justify-center">
-                                      <DotLottieReact
-                                        src="/lotties/Loading.lottie"
-                                        autoplay
-                                        loop
-                                        style={{ width: 24, height: 24 }}
-                                      />
-                                    </div>
-                                  ) : (
-                                    expectedAnnualReward
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="mt-5">
-                              <div className="text-[#5DF23F] font-semibold">Caution</div>
-                              <ul className="text-base text-white leading-[1.5] tracking-[0.8px]">
-                                <li>
-                                  • HPP will be available to withdraw {formatCooldownDuration(cooldownSeconds)} after
-                                  unstaking.
-                                </li>
-                                <li>
-                                  • Your APR and rewards may vary depending on overall participation and ecosystem
-                                  activity.
-                                </li>
-                              </ul>
-                            </div>
+                            )}
                           </div>
 
                           <div className="mt-5">
@@ -1720,6 +1713,7 @@ export default function StakingClient() {
                                 variant="black"
                                 size="lg"
                                 disabled={
+                                  stakingPaused ||
                                   isSubmitting ||
                                   (activeTab === 'stake' ? isHppBalanceLoading : isStakedTotalLoading) ||
                                   !!inputError ||
@@ -1731,6 +1725,7 @@ export default function StakingClient() {
                                 }
                                 fullWidth
                                 className={`${
+                                  stakingPaused ||
                                   isSubmitting ||
                                   (activeTab === 'stake' ? isHppBalanceLoading : isStakedTotalLoading) ||
                                   !!inputError ||
@@ -1794,6 +1789,7 @@ export default function StakingClient() {
                                   size="lg"
                                   fullWidth
                                   disabled={
+                                    stakingPaused ||
                                     !isConnected ||
                                     isSubmitting ||
                                     isCooldownsLoading ||
@@ -1801,6 +1797,7 @@ export default function StakingClient() {
                                     derivedWithdrawableWei <= BigInt(0)
                                   }
                                   className={`!rounded-[5px] disabled:!opacity-100 ${
+                                    stakingPaused ||
                                     !isConnected ||
                                     isSubmitting ||
                                     isCooldownsLoading ||
@@ -1823,6 +1820,7 @@ export default function StakingClient() {
                                 {STAKING_REWARD_TOKENS.map((token) => {
                                   const TokenIcon = token === 'HPP' ? HPPTickerIcon : ChipTickerIcon;
                                   const claimDisabled =
+                                    stakingPaused ||
                                     !isConnected ||
                                     isSubmitting ||
                                     isClaimableLoading ||
@@ -1902,18 +1900,11 @@ export default function StakingClient() {
                       )}
                     </div>
 
-                    {activeTab === 'claim' && (
+                    {activeTab === 'claim' && !stakingPaused && (
                       <div className="mt-5">
                         <div className="text-[#5DF23F] font-semibold">Important Information</div>
                         <ul className="text-base text-white leading-[1.5] tracking-[0.8px]">
-                          <li>
-                            • HPP will be available to withdraw {formatCooldownDuration(cooldownSeconds)} after
-                            unstaking.
-                          </li>
-                          <li>• When the cooldown is over, your tokens will be accumulated to ‘Unstaked Amount’.</li>
-                          <li>
-                            • Your APR and rewards may vary depending on overall participation and ecosystem activity.
-                          </li>
+                          <li>• No cooldown — unstaked HPP is added to ‘Unstaked Amount’ and can be withdrawn right away.</li>
                         </ul>
                       </div>
                     )}
@@ -1990,6 +1981,11 @@ export default function StakingClient() {
                         </div>
                       </>
                     )}
+                    <FaqSection
+                      items={stakingData.staking.faq}
+                      defaultOpenIds={[1, 2, 3, 4]}
+                      className="mt-25"
+                    />
                   </div>
                 </div>
               ) : topTab === 'overview' ? (
