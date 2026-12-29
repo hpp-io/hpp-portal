@@ -411,85 +411,27 @@ export const stakingData = {
     faq: [
       {
         id: 1,
-        question: "What is HPP Staking?",
+        question: "Can I still stake HPP on HPP Mainnet?",
         answer:
-          "HPP Staking allows users to deposit their HPP(Mainnet) tokens to support network security and governance participation. In return, users receive staking rewards based on their contribution.",
+          "No. New staking is closed and Season 4 has been suspended ahead of the HPP Mainnet sunset on February 28, 2027. We will not run a staking season until HPP Mainnet has been sunset, and a new staking season will start on Base afterward.",
       },
       {
         id: 2,
-        question: "Which token do I need to stake?",
+        question: "Is there still a 7-day cooldown after unstaking?",
         answer:
-          "Only HPP(Mainnet) is eligible for staking. If you have HPP(Ethereum) or legacy assets (AERGO / AQT), you must complete Migration Step 2 before staking.\n\nYou can find the migration guide [here](https://portal.hpp.io/migration/)",
+          "No. We have removed the waiting period after unstaking, so unstaked HPP can be claimed right away. Please unstake and claim before Sunday, January 31, 2027 at 15:00 UTC.",
       },
       {
         id: 3,
-        question: "What are the steps of Staking?",
-        answer: "You can find the official guide [here](https://paper.hpp.io/guide/HPP_Staking_Guideline.pdf)",
+        question: "Will I receive Season 4 rewards? What if I unstake now?",
+        answer:
+          "With Season 4 suspended, HPP and CHIP rewards for Season 4 will not be paid. Instead, wallets that staked in Season 4 before the December 28 announcement will receive an additional reward in the new staking season on Base. Unstaking now does not affect your eligibility.",
       },
       {
         id: 4,
-        question: "How are staking rewards calculated?",
+        question: "What happens if I don't unstake before January 31, 2027?",
         answer:
-          "Rewards are determined by multiple factors:\n• Your staked amount\n• Your staking duration\n• Total value staked (overall TVL)\n• Bonus Credit\n• Participation in seasonal missions (if applicable)\n\nThe final APR may vary depending on these combined factors.",
-      },
-      {
-        id: 5,
-        question: "What is the Bonus Credit?",
-        answer:
-          "Bonus Credit is a multiplier applied to your APR based on your participation in specific activities such as Whale Boost (stake amount tiers) and Hold & Earn (staking period).\n\nHigher participation results in higher Bonus Credit, which increases your final APR. Bonus Credit does not replace Base APR — it multiplies it.",
-      },
-      {
-        id: 6,
-        question: "What is a Season?",
-        answer:
-          "A Season is a defined reward cycle in HPP Staking, typically lasting around three months. The exact start and end dates of each Season are announced in advance.\n\nEach Season may introduce event-specific APR boosts, new Bonus Credit opportunities, and seasonal staking policies or APR adjustments.\n\nWhen a Season ends, its rewards are finalized and a new Season may begin with updated policies and bonus structures.",
-      },
-      {
-        id: 7,
-        question: "How is the final APR calculated?",
-        answer:
-          "(Base APR + Bonus APR) × Bonus Credit\n\n• Base APR: The default APR for all stakers.\n• Bonus APR: Additional APR earned from Pre-Registration or special events.\n• Bonus Credit: A multiplier earned through missions (e.g., ×101%, ×103%, ×107%).\n\nAPR may change depending on user participation and network policy.",
-      },
-      {
-        id: 8,
-        question: "How are the rewards distributed?",
-        answer:
-          "Rewards are paid in HPP and CHIP. The exact amounts depend on network policy and the total amount of staked tokens, and are not guaranteed or fixed.\n\nHPP rewards accumulate per epoch based on the staking policy. CHIP rewards are distributed in proportion to each wallet's Effective Stake at the end of the Season. Both can be claimed separately on the Claim tab after the Season ends.",
-      },
-      {
-        id: 9,
-        question: "What is CHIP?",
-        answer:
-          "CHIP is an ERC-20 token on HPP Mainnet that can be used across HPP apps such as HPP Router and Somaro. Starting from Season 3, CHIP is paid as a staking reward alongside HPP. The CHIP amount for Season 4 will be announced later.",
-      },
-      {
-        id: 10,
-        question: "Can I unstake anytime? Or is there a lock-up period?",
-        answer:
-          "Yes — you can unstake anytime you want. There is no penalty for early unstaking, but there is a 7-day cooldown period before the claim becomes available.\n\nRewards are calculated daily but only distributed at the end of each Season. Even if you unstake mid-Season, you will receive the rewards accumulated up to that day — they are simply paid out when the Season ends.",
-      },
-      {
-        id: 11,
-        question: "How are daily rewards calculated?",
-        answer:
-          "HPP uses a Daily Snapshot model. Every day, the system records your Effective Stake (your principal × Bonus Credits), and rewards are accumulated based on the proportion of your Effective Stake within the total staking pool.\n\nDaily Reward = (Your Effective Stake / Total Effective Stake of the day) × (Annual Reward / 365)\n\n• You earn rewards for every day you are staked\n• Rewards are claimed only at the end of the Season, not immediately\n• Unstaking early does not reduce already accumulated rewards\n\nCHIP rewards are not calculated daily; they are based on your Effective Stake at the end of the Season.",
-      },
-      {
-        id: 12,
-        question: "Is staking safe?",
-        answer:
-          "HPP Staking is operated through officially audited smart contracts by [Certik](https://skynet.certik.com/ko/projects/aergo). However, all on-chain operations follow the self-custody principle — users are responsible for their own transactions and security practices.",
-      },
-      {
-        id: 13,
-        question: "Will my staking APR change over time?",
-        answer: "Yes. APR can change depending on stake participation and policy updates.",
-      },
-      {
-        id: 14,
-        question: "Where can I get support?",
-        answer:
-          "You can receive support through the official HPP Telegram, or Website Support Center. For security reasons, always use official channels to avoid phishing attempts.",
+          "The staking contract will be paused at 15:00 UTC on Sunday, January 31, 2027, and unstaking or claiming will no longer be available. All remaining staked HPP will be returned in full to the same wallet address on Base in mid-February 2027.",
       },
     ],
   },
